@@ -124,6 +124,6 @@ int main() {
 
 // opt2 on the given list and opt2 on the greedy route ended up almost the same length
 // (849 vs 850), so where you start doesn't really change how good the final route is.
-// parallel opt2 found a shorter route than regular opt2 because it always picks the best flip,
-// but it was slower since it only does one flip each time it goes through the route.
-// it gets a lot faster with more threads though, 16 threads was almost 9 times faster than 1.
+// parallel opt2 found a shorter route than regular opt2 because it always picks the best flip.
+// on 1 thread it's way slower than regular opt2 since it only does one flip each time it goes
+// through the route, but 16 threads was about 12 times faster than 1 and ended up beating regular opt2.

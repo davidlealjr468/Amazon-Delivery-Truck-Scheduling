@@ -31,19 +31,20 @@ int main(int argc, char** argv) {
   int ks[4] = {10, 100, 1000, 5000};
   int reps = 200;
 
-  println("== Part 1: reverse k addresses starting in the middle of {} addresses", N);
+  println("== Part 1: reverse k addresses in the middle of {} addresses", N);
   println("(a) by position, which is what Opt2 does. The list first has to walk there.");
   println("      k | vector (microseconds) | list (microseconds)");
   for (int c = 0; c < 4; ++c) {
     int k = ks[c];
+    int first = (N - k) / 2; // center the k addresses so they always fit (5000 did not fit in --quick)
     Timer timer;
     for (int r = 0; r < reps; ++r) {
-      vec.Reverse(N / 2, N / 2 + k - 1);
+      vec.Reverse(first, first + k - 1);
     }
     double t_vec = timer.seconds() / reps;
     timer.restart();
     for (int r = 0; r < reps; ++r) {
-      lst.reverse_range(N / 2, N / 2 + k);
+      lst.reverse_range(first, first + k);
     }
     double t_list = timer.seconds() / reps;
     println("{:7} | {:21.2f} | {:19.2f}", k, t_vec * 1e6, t_list * 1e6);
@@ -55,9 +56,10 @@ int main(int argc, char** argv) {
   list<Address> l(pts.begin(), pts.end());
   for (int c = 0; c < 4; ++c) {
     int k = ks[c];
-    vector<Address>::iterator vfirst = v.begin() + N / 2;
+    int first = (N - k) / 2;
+    vector<Address>::iterator vfirst = v.begin() + first;
     list<Address>::iterator lfirst = l.begin();
-    advance(lfirst, N / 2);
+    advance(lfirst, first);
     list<Address>::iterator llast = lfirst;
     advance(llast, k);
 

@@ -46,8 +46,11 @@ int main() {
     vector<double> ratios = {0, 0.1, 0.25, 0.5, 0.75, 1.0}; // how many of the houses are prime.
 
     // pin_prime tells the two route swapping code that prime houses can't move.
+    // equal lengths so both trucks keep the same number of houses. without it the swapping
+    // ends up putting almost every house on one truck (see two_route_payoff).
     TwoRouteOptions options;
     options.set_pin_prime(true);
+    options.set_equal_lengths(true);
 
     println("=== Two trucks, {} houses each, average of {} random cases ===", n, seeds);
     println("prime % | total before swapping | total after swapping | extra distance vs 0% prime");
@@ -99,5 +102,5 @@ int main() {
 }
 
 // the more houses are prime the longer the total gets, because the trucks can't trade those
-// houses anymore. 10% prime already made it about 6% longer and 50% prime made it about 28% longer.
-// at 100% prime no swaps can happen at all so it's about 38% longer than with no prime.
+// houses anymore. 10% prime already made it about 6% longer and 50% prime made it about 24% longer.
+// at 100% prime no swaps can happen at all so it's about 31% longer than with no prime.
