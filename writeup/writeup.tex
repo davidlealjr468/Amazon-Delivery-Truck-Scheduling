@@ -1,0 +1,601 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage{hyperref}
+
+% ---- fill these in ----
+\newcommand{\myname}{Salma Zobaa}
+\newcommand{\myeid}{sz22566}
+\newcommand{\mytacc}{salmazobaa}
+\newcommand{\myemail}{\href{mailto:sz22566@eid.utexas.edu}{sz22566@eid.utexas.edu}}
+% -----------------------
+
+\lstset{
+  language=C++,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue!60!black}\bfseries,
+  commentstyle=\color{green!40!black}\itshape,
+  frame=single,
+  breaklines=true,
+  columns=fullflexible,
+  showstringspaces=false,
+  captionpos=b
+}
+
+\title{Routing an Amazon Delivery Truck:\\
+Greedy Construction, Opt2 Improvement, Prime Constraints,\\
+and a Parallel Opt2 Search}
+\author{\myname \\ EID: \myeid \quad TACC username: \mytacc \\ \myemail}
+\date{COE 322, Fall 2026 \\ Project 52 }
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+
+A delivery truck leaves a depot, visits a list of houses, and comes back. The
+company wants the route to be as short as possible, because a shorter route
+saves fuel and driver time. Finding the shortest route is the Traveling
+Salesman Problem (TSP). The TSP is NP-hard, so checking every possible order
+quickly becomes impossible: with 20 houses there are already about
+$2.4\times 10^{18}$ orders. In practice, route planners use heuristics that
+find a good route quickly, even if it is not the very best one.
+
+This report covers my portion of a two-person project based on Chapter~52 of
+Eijkhout's \emph{Introduction to Scientific Programming}~\cite{eijkhout}. I
+wrote the basic classes (\texttt{Address}, \texttt{AddressList}, and
+\texttt{Route}), a greedy route construction, and the Opt2 improvement
+heuristic~\cite{croes,linkernighan}. I then used them to answer four
+questions:
+\begin{enumerate}
+  \item Is it better to start Opt2 from the given list of addresses or from
+        the greedy route (Exercise~52.7)?
+  \item When two trucks can swap parts of their routes, does giving the
+        swapping more freedom pay off (Exercise~52.8)?
+  \item How much longer do the routes get when some addresses are Amazon
+        Prime and cannot be moved to the other truck (Exercise~52.9)?
+  \item How well does Opt2 run in parallel with OpenMP tasks
+        (Section~52.7, bonus)?
+\end{enumerate}
+
+The main findings are as follows. The greedy route is already 42\% shorter
+than visiting the houses in the given order for 10 houses, and 87\% shorter
+for 200 houses. Opt2 shortens the greedy route by another 10--16\%. For 50 or more houses, starting Opt2 from
+the greedy route gives a 2--4\% shorter final route in 8 or 9 out of 10 cases,
+and it finishes about 15--30\% faster. Letting two trucks swap pieces of equal
+length saves about 21\% of the distance, but if the pieces may have any
+length, the algorithm gives almost every house to one truck. Making 10\% of
+the houses Prime adds 7\% to the total distance, and making all of them Prime
+adds 31\%. Finally, the parallel Opt2 search runs 12.25 times faster on 16
+threads than on one thread.
+
+\section{The basic classes}
+
+\subsection{Address}
+
+An \texttt{Address} is a house with an $(x,y)$ coordinate. The depot is at
+$(0,0)$. The distance between two houses is the straight-line (Euclidean)
+distance. The chapter says an address may also need a field for the last
+possible delivery date, so \texttt{Address} also stores a deadline and a flag
+that says whether it is a Prime order. Both have default values, so the
+simple constructor \texttt{Address(x, y)} still works. The \texttt{==} operator
+is overloaded so that two addresses with the same coordinates count as the
+same house.
+
+\subsection{AddressList: containing a vector instead of inheriting from one}
+
+Exercise~52.2 asks whether \texttt{AddressList} should contain a
+\texttt{vector<Address>} or inherit from it. I chose to contain it, as a
+\texttt{protected} member. If \texttt{AddressList} inherited from
+\texttt{vector}, then every \texttt{vector} method, such as
+\texttt{push\_back}, \texttt{insert}, and \texttt{erase}, would be public, and
+they would let a user skip the rules of the class. Containing the vector means
+the class decides how addresses get added and removed. This matters for two
+rules from the chapter: an address may not be on the list twice, and a route
+must keep the depot first and last. \texttt{add\_address} refuses an address
+that is already on the list, and the constructor that takes a vector goes
+through \texttt{add\_address} too. The class also has \texttt{length}, which
+adds up the distance between each address and the next one, and
+\texttt{index\_closest\_to}, which returns the position of the address
+closest to a given address.
+
+\subsection{Route: keeping the depot in place}
+
+Section~52.2.2 of the chapter asks for a class \texttt{Route} that inherits
+from \texttt{AddressList}, but whose methods leave the first and last element,
+the depot, in place. The \texttt{Route} constructor puts the depot in twice,
+and \texttt{add\_address} always inserts a new house right before the last
+depot. \texttt{Route} also has its own \texttt{Reverse} and
+\texttt{remove\_address}, which refuse to touch the first or last position.
+
+There was one problem with this. A function that takes an
+\texttt{AddressList\&} can be given a \texttt{Route}, and then it would call
+the \texttt{AddressList} versions of these methods, which could move the
+depot. I tested this, and it did move the depot. To fix it, the three methods
+are \texttt{virtual} in \texttt{AddressList} and marked \texttt{override} in
+\texttt{Route} (Listing~\ref{lst:route}). Now the \texttt{Route} version runs
+no matter how the route is passed around.
+
+\begin{lstlisting}[caption={The Route class (route.hpp).},label={lst:route}]
+class Route : public AddressList
+{
+public:
+    Route();
+    Route(vector<Address> stops);
+    void add_address(Address a) override;
+    void Reverse(int first, int last) override;
+    void remove_address(int index) override;
+    Route greedy_route();
+    void replace(vector<Address> v);
+    void opt2();
+    void opt2_parallel();
+};
+\end{lstlisting}
+
+\subsection{Testing against the chapter}
+
+The chapter prints sample output for several small cases. My test program
+(\texttt{amazon\_project}) checks every one of them with \texttt{assert}, and
+all of them pass (Table~\ref{tab:checks}).
+
+\begin{table}[h]
+\centering
+\caption{The chapter's sample cases and my results.}
+\label{tab:checks}
+\begin{tabular}{lcc}
+\toprule
+Case & Chapter & Mine \\
+\midrule
+Distance from (1,1) to (2,2) & 1.41421 & 1.41421 \\
+Depot, (2,0), (1,0), (3,0), depot in that order & 8 & 8 \\
+Greedy route on the same houses & 6 & 6 \\
+Square (0,5), (5,0), (5,5) in the given order & 24.1421 & 24.1421 \\
+Greedy route on the square (size 5) & 20 & 20 \\
+Flip the middle two of (0,0) ($-$2,0) ($-$1,0) (1,0) (2,0) (0,0) & 8 $\to$ 12 & 8 $\to$ 12 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Greedy route}
+
+Exercise~52.3 describes the greedy strategy. The truck starts at the depot.
+At each step it goes to the closest house it has not visited yet, and it never
+goes back to change earlier choices. My \texttt{AddressList::greedy\_route}
+keeps a copy of the list called \texttt{unvisited}. It repeatedly finds the
+house closest to \texttt{we\_are\_here}, moves there, and removes that house
+from the copy (Listing~\ref{lst:greedy}). \texttt{Route::greedy\_route} takes
+the houses between the two depots, runs the same greedy search on them, and
+puts them back between the depots. On the chapter's square example, the
+greedy route has length 20, compared to 24.14 for the given order.
+
+\begin{lstlisting}[caption={The main loop of AddressList::greedy\_route.},label={lst:greedy}]
+while (unvisited.size() > 0) {
+    int closest = unvisited.index_closest_to(we_are_here);
+    we_are_here = unvisited.get_address(closest);
+    new_order.push_back(we_are_here);
+    unvisited.remove_address(closest);
+}
+\end{lstlisting}
+
+Each step searches all the remaining houses, so building the greedy route for
+$N$ houses takes on the order of $N^2$ distance calculations.
+
+\section{The Opt2 heuristic}
+
+If a route crosses itself, reversing the part between the crossing points
+makes it shorter. Opt2 tries this for every possible part of the route: for
+every pair of positions $i<k$, it reverses the houses from $i$ to $k$, and it
+keeps the reversal if the route got shorter~\cite{croes,linkernighan}. It
+keeps making passes over the route until a whole pass finds no improvement.
+My version follows the chapter's description directly (Listing~\ref{lst:opt2}):
+it reverses the part, recomputes the length of the whole route, and reverses
+it back if the route did not get shorter. Positions $i$ and $k$ never include
+the two depots.
+
+\begin{lstlisting}[caption={The inner loops of Route::opt2.},label={lst:opt2}]
+for (int i = 1; i < n - 2; i++) {
+    for (int k = i + 1; k < n - 1; k++) {
+        double old_length = length();
+        Reverse(i, k);
+        double new_length = length();
+        if (new_length < old_length - 0.000001) {
+            improved = true;
+        } else {
+            Reverse(i, k);
+        }
+    }
+}
+\end{lstlisting}
+
+The small tolerance of $10^{-6}$ is needed because adding up the same
+distances in a different order can give a slightly different floating-point
+total. Without it, Opt2 could keep flipping between two routes that really
+have the same length. As a test, I took the chapter's example route of length
+8, flipped the middle two houses on purpose to get length 12, and ran Opt2,
+which brought the length back to 8.
+
+One pass tries about $N^2/2$ reversals, and each check recomputes the full
+length, which costs $N$ distance calculations. A single pass is therefore
+about $N^3$ work, and the number of passes also grows a little with $N$. The
+measured times in Section~\ref{sec:start} agree with this: doubling $N$ makes
+Opt2 about 8 to 10 times slower.
+
+\section{Where should Opt2 start? (Exercise 52.7)}
+\label{sec:start}
+
+Exercise~52.7 asks how much Opt2 improves a route when it starts from the
+given list of addresses compared to when it starts from the greedy route.
+Running this only once is not enough, because a single random case can go
+either way, so the program \texttt{greedy\_vs\_opt2} uses six route sizes from
+10 to 200 houses, with 10 random cases for each size. The houses are spread
+uniformly over a $100\times100$ area, and every size uses the same random
+seeds. Table~\ref{tab:start} and Figure~\ref{fig:start} show the averages.
+
+\begin{table}[h]
+\centering
+\caption{Average route length over 10 random cases, and how often starting
+from the greedy route gave the shorter final route.}
+\label{tab:start}
+\begin{tabular}{rrrrrc}
+\toprule
+$N$ & Given order & Greedy & Opt2 from given & Opt2 from greedy & Greedy start wins \\
+\midrule
+ 10 &   642.1 &  375.1 &  337.4 &  335.7 & 5 / 10 \\
+ 25 &  1387.5 &  535.2 &  467.7 &  470.7 & 4 / 10 \\
+ 50 &  2704.2 &  691.5 &  623.6 &  605.5 & 8 / 10 \\
+100 &  5326.1 &  964.9 &  850.6 &  830.6 & 9 / 10 \\
+150 &  8048.7 & 1206.6 & 1049.2 & 1015.6 & 9 / 10 \\
+200 & 10618.9 & 1356.0 & 1203.5 & 1156.9 & 8 / 10 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.75\textwidth, height=6.5cm,
+  xlabel={Number of houses $N$},
+  ylabel={Average route length},
+  legend pos=north west,
+  grid=major]
+\addplot+[mark=square*] coordinates {(10,375.1) (25,535.2) (50,691.5) (100,964.9) (150,1206.6) (200,1356.0)};
+\addlegendentry{Greedy}
+\addplot+[mark=triangle*] coordinates {(10,337.4) (25,467.7) (50,623.6) (100,850.6) (150,1049.2) (200,1203.5)};
+\addlegendentry{Opt2 from given order}
+\addplot+[mark=*] coordinates {(10,335.7) (25,470.7) (50,605.5) (100,830.6) (150,1015.6) (200,1156.9)};
+\addlegendentry{Opt2 from greedy}
+\end{axis}
+\end{tikzpicture}
+\caption{Average route length against the number of houses. The given order
+is left out because it is up to 8 times longer than the others.}
+\label{fig:start}
+\end{figure}
+
+Visiting the houses in the given order is very wasteful: the greedy route is
+42\% shorter at $N=10$ and 87\% shorter at $N=200$. Opt2 then shortens the
+greedy route by another 10--16\%. For 10 and 25 houses, the two starting
+points end up at about the same length, and each one wins about half the
+time. From 50 houses on, starting from the greedy route wins in 8 or 9 cases
+out of 10, and the final route is 2--4\% shorter on average. Starting from
+the greedy route is also faster, as Figure~\ref{fig:time} shows, because Opt2
+has less to fix. At $N=200$ it takes 160~ms instead of 220~ms, even though
+that time includes building the greedy route.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{loglogaxis}[
+  width=0.75\textwidth, height=6.5cm,
+  xlabel={Number of houses $N$},
+  ylabel={Average time (ms)},
+  legend pos=north west,
+  grid=major]
+\addplot+[mark=triangle*] coordinates {(25,0.30) (50,2.46) (100,25.09) (150,89.33) (200,220.15)};
+\addlegendentry{Opt2 from given order}
+\addplot+[mark=*] coordinates {(25,0.29) (50,1.99) (100,18.97) (150,74.67) (200,159.68)};
+\addlegendentry{Greedy + Opt2}
+\addplot[dashed, domain=25:200] {0.30*(x/25)^3};
+\addlegendentry{$\propto N^3$}
+\end{loglogaxis}
+\end{tikzpicture}
+\caption{Opt2 time against the number of houses, on log scales. The dashed
+line grows like $N^3$. $N=10$ is left out because its times (0.01--0.02~ms)
+are too small to measure.}
+\label{fig:time}
+\end{figure}
+
+The chapter also asks how many addresses are realistic for one truck. One
+Amazon delivery driver describes a typical day as ``anywhere from 170--190
+stops'' and about 250--300 packages~\cite{landry}. This is one driver's
+account, from suburban Boston, so the number will be different in other
+areas. It does show that the largest size I tested, 200 houses, is close to a
+real day of deliveries. At that size, greedy followed by Opt2 takes about
+0.16~seconds, which is fast enough to plan a day's route many times over.
+
+\section{Two trucks: does more flexibility pay off? (Exercise 52.8)}
+
+With two trucks, Opt2 can be extended by swapping a piece of one route with a
+piece of the other. The chapter lists three choices: the two pieces can start
+at different places, they can have different lengths, and each piece can be
+reversed. More freedom means more swaps to try and a longer runtime, and the
+chapter asks whether it pays off. The two-route swapping function was written
+by my project partner. I wrote the program \texttt{two\_route\_payoff} to
+answer the question. It makes 10 random pairs of trucks with 30 houses each,
+improves each truck with greedy and Opt2 first, and then runs the swapping
+with each of four settings. After swapping, both trucks get Opt2 again so
+that every setting is compared fairly. Table~\ref{tab:payoff} shows the
+results.
+
+\begin{table}[h]
+\centering
+\caption{Two trucks with 30 houses each, average of 10 random cases.}
+\label{tab:payoff}
+\begin{tabular}{lrrrr}
+\toprule
+Setting & Distance saved & Swaps tried & Time (ms) & Houses on the busier truck \\
+\midrule
+Single houses, no reversal      & 10.9\% &   7{,}945 & 0.21 & 30.0 \\
+Equal lengths, reversal allowed & 20.9\% & 101{,}036 & 3.00 & 30.0 \\
+Any lengths, no reversal        & 26.2\% &  54{,}007 & 1.28 & 56.0 \\
+Any lengths, reversal allowed   & 25.8\% &  13{,}861 & 0.41 & 59.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Swapping pieces of equal length, with reversal allowed, saves almost twice as
+much distance as swapping single houses (20.9\% compared to 10.9\%). It tries
+about 13 times as many swaps and takes about 14 times as long, but that is
+still only about 3~milliseconds, so the extra flexibility clearly pays off.
+Allowing pieces of any length seems to save the most, about 26\%. However,
+the last column shows why: the swapping gives 56 to 59 of the 60 houses to
+one truck. One long trip is shorter than two trips that both have to drive
+out from the depot and back, so if total distance is the only goal, the best
+move is to give everything to one truck. That is not a useful answer when two
+trucks go out on the same day. For this reason, the Prime experiment below
+uses equal-length swaps, which keep both trucks at the same number of houses.
+
+\section{Amazon Prime (Exercise 52.9)}
+
+Prime customers are promised delivery the next day, so a Prime address has to
+stay on the truck it was given to. Exercise~52.9 asks how much longer the
+total distance gets because of this, for different ratios of Prime to
+non-Prime addresses. The program \texttt{prime} makes two trucks with 40
+houses each and marks a given fraction of each truck's houses as Prime. Each
+truck gets greedy and Opt2, then the two trucks swap equal-length pieces
+while Prime houses are locked in place, and finally each truck gets Opt2 once
+more. The same random houses are used for every ratio; only which ones are
+Prime changes. The program also checks with \texttt{assert} that no Prime
+house ever changes truck. Figure~\ref{fig:prime} shows the extra distance
+compared to having no Prime houses.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.7\textwidth, height=6cm,
+  xlabel={Prime houses (\%)},
+  ylabel={Extra total distance (\%)},
+  xtick={0,10,25,50,75,100},
+  ymin=0, grid=major,
+  nodes near coords, nodes near coords align={above},
+  every node near coord/.append style={font=\small}]
+\addplot+[mark=*] coordinates {(0,0) (10,7.1) (25,18.4) (50,24.7) (75,28.9) (100,31.0)};
+\end{axis}
+\end{tikzpicture}
+\caption{Extra total distance for two trucks with 40 houses each, compared to
+no Prime houses. Average of 10 random cases.}
+\label{fig:prime}
+\end{figure}
+
+The cost rises quickly at first and then levels off. Only 10\% Prime houses
+already add 7\% to the total distance, and 25\% Prime houses add 18\%. After
+that, each extra Prime house costs less, because most of the useful swaps are
+already blocked. At 100\% Prime, no swaps are possible at all, and the total
+is 31\% longer than when the trucks can trade freely. In other words, the
+next-day guarantee is paid for with a lot of extra driving, even when only a
+small share of the orders are Prime.
+
+\section{Parallel Opt2 with OpenMP tasks (Section 52.7, bonus)}
+
+Section~52.7 suggests parallelizing Opt2 with the OpenMP tasking
+mechanism~\cite{openmp,eijkhoutpar}. The difficulty is that Opt2 changes the
+route while it searches, and threads cannot all reverse the same route at the
+same time without corrupting it. My \texttt{opt2\_parallel} therefore splits
+each pass into a search and a single update (Listing~\ref{lst:par}). One
+thread creates a task for every starting position $i$. Each task copies the
+route, tries every end position $k$ on its copy, and remembers its best
+reversal. A task then enters a \texttt{critical} section once to compare its
+best reversal with the overall best. After all tasks finish, the one best
+reversal of the pass is applied to the real route.
+
+\begin{lstlisting}[caption={The task part of Route::opt2\_parallel.},label={lst:par}]
+#pragma omp parallel
+#pragma omp single
+for (int i = 1; i < n - 2; i++) {
+    #pragma omp task firstprivate(i)
+    {
+        vector<Address> test = addresses;
+        double my_best = 0.0;
+        int my_k = -1;
+        for (int k = i + 1; k < n - 1; k++) {
+            reverse(test.begin() + i, test.begin() + k + 1);
+            double saved = old_length - path_length(test);
+            if (saved > my_best + 0.000001) {
+                my_best = saved;
+                my_k = k;
+            }
+            reverse(test.begin() + i, test.begin() + k + 1);
+        }
+        if (my_k != -1) {
+            #pragma omp critical
+            {
+                if (my_best > best_saved) {
+                    best_saved = my_best;
+                    best_i = i;
+                    best_k = my_k;
+                }
+            }
+        }
+    }
+}
+\end{lstlisting}
+
+This is not quite the same algorithm as the serial Opt2. The serial version
+keeps every improving reversal right away, while the parallel version makes
+only the best reversal of each pass. As a result the parallel version needs
+many more passes, but it ends at a different, and in my tests shorter, route.
+
+The program \texttt{parallel\_opt2} times this on a greedy route of 400 houses
+with 1 to 16 threads. The computer has an Intel Core~9 270H processor with 8
+physical cores and 2 hardware threads per core (16 threads in total). The
+code was compiled with g++~14.3 in a CMake Release build. Table~\ref{tab:par}
+and Figure~\ref{fig:speedup} show the results. The speedup is the time on 1
+thread divided by the time on $p$ threads, and the efficiency is the speedup
+divided by $p$.
+
+\begin{table}[h]
+\centering
+\caption{Parallel Opt2 on 400 houses. Every run ends at the same length,
+1540.6.}
+\label{tab:par}
+\begin{tabular}{rrrr}
+\toprule
+Threads $p$ & Time (s) & Speedup & Efficiency \\
+\midrule
+ 1 & 11.55 &  1.00 & 1.00 \\
+ 2 &  6.11 &  1.89 & 0.95 \\
+ 4 &  3.06 &  3.77 & 0.94 \\
+ 8 &  1.61 &  7.19 & 0.90 \\
+16 &  0.94 & 12.25 & 0.77 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.65\textwidth, height=6cm,
+  xlabel={Threads $p$},
+  ylabel={Speedup},
+  xtick={1,2,4,8,16},
+  legend pos=north west,
+  grid=major]
+\addplot+[mark=*] coordinates {(1,1.00) (2,1.89) (4,3.77) (8,7.19) (16,12.25)};
+\addlegendentry{Parallel Opt2}
+\addplot[dashed, domain=1:16] {x};
+\addlegendentry{Perfect speedup}
+\end{axis}
+\end{tikzpicture}
+\caption{Speedup of the parallel Opt2 on 400 houses.}
+\label{fig:speedup}
+\end{figure}
+
+The speedup is close to perfect up to 8 threads, with an efficiency of 0.90
+or better. Each task does a lot of work on its own copy of the route and only
+needs the \texttt{critical} section once, so the threads hardly wait for each
+other. The efficiency drops to 0.77 at 16 threads. This is expected, because
+the machine has only 8 physical cores: from 9 to 16 threads, two threads
+share each core. On one thread the parallel version is much slower than the
+serial Opt2 (11.55~s compared to 1.82~s), because it makes only one reversal
+per pass. On 16 threads it is about twice as fast as the serial Opt2, and it
+finds a shorter route (1540.6 compared to 1575.8).
+
+\section{Ethics: what the results say about drivers (Section 52.8)}
+
+The chapter asks whether the simulations say anything about how delivery
+scheduling affects drivers. My results point to three things.
+
+First, an algorithm that only minimizes total distance does not care how the
+work is shared. In the two-truck experiment, allowing pieces of any length
+gave one truck 56 to 59 of the 60 houses, because that made the total
+distance shortest. A real scheduling system has to include limits such as the
+number of stops per driver or the length of a shift, or it can produce routes
+that are efficient for the company and unreasonable for one driver.
+
+Second, delivery promises have a cost that someone pays. Guaranteeing
+next-day delivery for even 10\% of the orders made the trucks drive 7\% more,
+and for all orders 31\% more. That extra distance turns into more fuel, more
+emissions, and more hours on the road for drivers.
+
+Third, a real driver already has a very full day. One driver reports 170--190
+stops on a typical day~\cite{landry}. My routes only measure distance. They do
+not include the time to park, walk to the door, and hand over packages, and
+they do not include breaks. A schedule that looks efficient in distance alone
+could still leave too little time for each stop. These points are based on a
+simple model, but they show that the choice of what to optimize affects the
+people who drive the routes.
+
+\section{Summary and conclusions}
+
+I built \texttt{Address}, \texttt{AddressList}, and \texttt{Route} classes
+that reproduce all of the chapter's sample results. The route keeps the depot
+first and last through every method, and the lists refuse duplicate
+addresses. Greedy construction followed by Opt2 gives good routes quickly: the
+greedy route is far shorter than the given order, and Opt2 improves it by
+another 10--16\%. Starting Opt2 from the greedy route is both faster and, for
+50 or more houses, usually gives a shorter final route. For two trucks,
+swapping equal-length pieces pays off, while swaps of any length give nearly
+all of the work to one truck. Prime constraints add 7\% to 31\% to the total
+distance depending on how many orders are Prime. The parallel Opt2 with
+OpenMP tasks reaches a speedup of 12.25 on 16 threads.
+
+The work has some limitations. Distance is measured in straight lines instead
+of along streets. The experiments use houses spread uniformly over a square,
+while real cities have dense and sparse areas. My Opt2 recomputes the whole
+route length for every reversal, which is simple but grows like $N^3$. The
+parallel version keeps only one reversal per pass, so on a single thread it
+is slower than the serial version.
+
+There are several ways to extend this work. Opt2 could compare only the two
+edges that change instead of the whole length, which would make each check
+constant time. The parallel version could apply several reversals per pass
+when they do not overlap. Finally, the two-truck model could add limits on
+the stops or hours per driver, which would also address the fairness problem
+found in the ethics section.
+
+\section*{Acknowledgments}
+
+This was a two-person project. David Leal, wrote the two-route
+swapping function used in the Exercise~52.8 and 52.9 experiments, together
+with the other parts of the project that are described in his report.
+
+\begin{thebibliography}{9}
+
+\bibitem{eijkhout}
+V.~Eijkhout, \emph{Introduction to Scientific Programming}, Chapter~52:
+``Amazon delivery truck scheduling.'' Texas Advanced Computing Center.
+Course materials: \url{https://github.com/TACC/coe322fall2026}.
+
+\bibitem{croes}
+G.~A.~Croes, ``A method for solving traveling-salesman problems,''
+\emph{Operations Research}, vol.~6, no.~6, pp.~791--812, 1958.
+
+\bibitem{linkernighan}
+S.~Lin and B.~W.~Kernighan, ``An effective heuristic algorithm for the
+traveling-salesman problem,'' \emph{Operations Research}, vol.~21, no.~2,
+pp.~498--516, 1973.
+
+\bibitem{eijkhoutpar}
+V.~Eijkhout, \emph{Parallel Programming for Science and Engineering},
+Texas Advanced Computing Center.
+
+\bibitem{openmp}
+OpenMP Architecture Review Board, \emph{OpenMP Application Programming
+Interface}, \url{https://www.openmp.org/specifications/}.
+
+\bibitem{landry}
+A.~Landry, ``Photos: A day in the life of an Amazon delivery driver,''
+\emph{About Amazon}, May~31, 2023.
+\url{https://www.aboutamazon.com/news/transportation/photos-day-in-the-life-amazon-delivery-driver}.
+
+\end{thebibliography}
+
+\end{document}
