@@ -5,6 +5,20 @@
 using namespace std;
 #include <print>
 
+/* This function takes n and the random generator and makes a route with n houses
+ * at random spots between 0 and 100, then returns the route.*/
+Route random_route(int n, default_random_engine &generator) {
+    // specify the range of numbers we want i.e. from 0 to 100
+    uniform_real_distribution<double> distribution(0., 100.);
+    Route deliveries;
+    for (int i = 0; i < n; i++) {
+        double x = distribution(generator);
+        double y = distribution(generator);
+        deliveries.add_address(Address(x, y));
+    }
+    return deliveries;
+}
+
 // every route starts with the depot at the beginning and the end.
 Route::Route() {
     addresses.push_back(depot_address());

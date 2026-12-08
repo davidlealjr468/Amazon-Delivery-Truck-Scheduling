@@ -3,6 +3,7 @@
 
 #include "address.hpp"
 #include "address_list.hpp"
+#include <random>
 using namespace std;
 #include <omp.h> // For OpenMP parallelism
 
@@ -19,5 +20,8 @@ public:
     void opt2();
     void opt2_parallel();
 };
+
+// makes a route with n houses at random spots. used by main, prime and two_route_payoff.
+Route random_route(int n, default_random_engine &generator);
 
 #endif

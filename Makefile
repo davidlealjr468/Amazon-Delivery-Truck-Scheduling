@@ -8,7 +8,7 @@ CXXFLAGS = -std=c++23 -O2 -Wall -Wextra -fopenmp -Isrc $(EXTRA)
 LIB = src/address.cpp src/address_list.cpp src/linked_address_list.cpp src/route.cpp \
       src/opt2_fast.cpp src/opt2_inplace.cpp src/multi_route.cpp \
       src/dynamic.cpp src/parallel_greedy.cpp src/utils.cpp
-APPS = two_trucks complexity list_vs_vector dynamic parallel_greedy
+APPS = two_trucks complexity list_vs_vector dynamic parallel_greedy prime two_route_payoff
 
 all: amazon_project $(APPS)
 

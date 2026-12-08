@@ -28,10 +28,13 @@ find_package(OpenMP REQUIRED)
 target_link_libraries(delivery PUBLIC OpenMP::OpenMP_CXX)
 
 # one program for every experiment
-foreach(app two_trucks complexity list_vs_vector dynamic parallel_greedy)
+foreach(app two_trucks complexity list_vs_vector dynamic parallel_greedy prime two_route_payoff)
   add_executable(${app} apps/${app}.cpp)
   target_link_libraries(${app} PRIVATE delivery)
 endforeach()
+
+# prime checks with assert that no prime address changes truck, so keep assert() on
+target_compile_options(prime PRIVATE -UNDEBUG)
 
 # Person A's program: the chapter's tests for Address, AddressList, Route, greedy and Opt2,
 # Ex 52.7 (Opt2 from the given list vs from greedy) and the parallel Opt2 timing.
