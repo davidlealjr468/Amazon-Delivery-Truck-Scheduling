@@ -15,13 +15,13 @@ all: test_all amazon_project $(APPS)
 src/%.o: src/%.cpp $(HDR)
 > $(CXX) $(CXXFLAGS) -c $< -o $@
 
-amazon_project: apps/main.cpp $(OBJ) $(HDR)
-> $(CXX) $(CXXFLAGS) apps/main.cpp $(OBJ) -o amazon_project
+amazon_project: src/apps/main.cpp $(OBJ) $(HDR)
+> $(CXX) $(CXXFLAGS) src/apps/main.cpp $(OBJ) -o amazon_project
 
-test_all: tests/test_all.cpp $(OBJ) $(HDR)
-> $(CXX) $(CXXFLAGS) tests/test_all.cpp $(OBJ) -o test_all
+test_all: src/tests/test_all.cpp $(OBJ) $(HDR)
+> $(CXX) $(CXXFLAGS) src/tests/test_all.cpp $(OBJ) -o test_all
 
-$(APPS): %: apps/%.cpp $(OBJ) $(HDR)
+$(APPS): %: src/apps/%.cpp $(OBJ) $(HDR)
 > $(CXX) $(CXXFLAGS) $< $(OBJ) -o $@
 
 test: test_all

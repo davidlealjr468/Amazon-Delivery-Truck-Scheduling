@@ -27,17 +27,17 @@ target_link_libraries(delivery PUBLIC OpenMP::OpenMP_CXX)
 
 foreach(app two_trucks complexity list_vs_vector dynamic parallel_greedy prime two_route_payoff
             greedy_vs_opt2 parallel_opt2)
-  add_executable(${app} apps/${app}.cpp)
+  add_executable(${app} src/apps/${app}.cpp)
   target_link_libraries(${app} PRIVATE delivery)
 endforeach()
 
 target_compile_options(prime PRIVATE -UNDEBUG)
 
-add_executable(amazon_project apps/main.cpp)
+add_executable(amazon_project src/apps/main.cpp)
 target_link_libraries(amazon_project PRIVATE delivery)
 target_compile_options(amazon_project PRIVATE -UNDEBUG)
 
-add_executable(test_all tests/test_all.cpp)
+add_executable(test_all src/tests/test_all.cpp)
 target_link_libraries(test_all PRIVATE delivery)
 
 enable_testing()
