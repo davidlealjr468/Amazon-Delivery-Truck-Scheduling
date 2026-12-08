@@ -1,0 +1,14 @@
+test_all
+amazon_project
+two_trucks
+complexity
+list_vs_vector
+dynamic
+parallel_greedy
+prime
+two_route_payoff
+greedy_vs_opt2
+parallel_opt2
+build/
+build_log.txt
+*.o

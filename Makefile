@@ -1,25 +1,35 @@
-# Simple build for the whole project. Usage:
-#   make            builds Person A's test program and all experiment programs
-#   make test       builds and runs Person A's test program
-# If your compiler does not have <print> yet (needs g++ 14 or newer) this will not compile.
+.RECIPEPREFIX = >
 CXX = g++
 CXXFLAGS = -std=c++23 -O2 -Wall -Wextra -fopenmp -Isrc $(EXTRA)
 
-LIB = src/address.cpp src/address_list.cpp src/linked_address_list.cpp src/route.cpp \
+SRC = src/address.cpp src/address_list.cpp src/linked_address_list.cpp src/route.cpp \
       src/opt2_fast.cpp src/opt2_inplace.cpp src/multi_route.cpp \
       src/dynamic.cpp src/parallel_greedy.cpp src/utils.cpp
-APPS = two_trucks complexity list_vs_vector dynamic parallel_greedy prime two_route_payoff
+OBJ = $(SRC:.cpp=.o)
+HDR = $(wildcard src/*.hpp)
+APPS = two_trucks complexity list_vs_vector dynamic parallel_greedy prime two_route_payoff \
+       greedy_vs_opt2 parallel_opt2
 
-all: amazon_project $(APPS)
+all: test_all amazon_project $(APPS)
 
-amazon_project: apps/main.cpp $(LIB)
-	$(CXX) $(CXXFLAGS) apps/main.cpp $(LIB) -o amazon_project
+src/%.o: src/%.cpp $(HDR)
+> $(CXX) $(CXXFLAGS) -c $< -o $@
 
-$(APPS): %: apps/%.cpp $(LIB)
-	$(CXX) $(CXXFLAGS) $< $(LIB) -o $@
+amazon_project: apps/main.cpp $(OBJ) $(HDR)
+> $(CXX) $(CXXFLAGS) apps/main.cpp $(OBJ) -o amazon_project
 
-test: amazon_project
-	./amazon_project
+test_all: tests/test_all.cpp $(OBJ) $(HDR)
+> $(CXX) $(CXXFLAGS) tests/test_all.cpp $(OBJ) -o test_all
+
+$(APPS): %: apps/%.cpp $(OBJ) $(HDR)
+> $(CXX) $(CXXFLAGS) $< $(OBJ) -o $@
+
+test: test_all
+> ./test_all
+
+test_long: test_all amazon_project
+> ./test_all
+> ./amazon_project
 
 clean:
-	rm -f amazon_project $(APPS)
+> rm -f test_all amazon_project $(APPS) src/*.o

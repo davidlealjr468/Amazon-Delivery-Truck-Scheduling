@@ -2,7 +2,7 @@
 
 COE 322 final project (Project 52 from Victor Eijkhout's *Introduction to Scientific Programming*), written in C++23.
 
-**Status:** every exercise in the chapter has code, and all programs build and run. The written report is still to do.
+**Status:** every exercise in the chapter has code and tests, and all programs build and run. The written report is in `writeup/writeup.tex`.
 
 ## Overview
 
@@ -28,14 +28,15 @@ The chapter points out two ways Amazon's version differs from the plain TSP:
 | Ex 52.4 Opt2 | `Route::opt2` (flip, recompute the length, flip back if not shorter), tested in `apps/main.cpp` |
 | Ex 52.5 complexity of Opt2 vs trying every order | `apps/complexity.cpp`, `src/opt2_fast.*` |
 | Ex 52.6 (optional) linked list | `src/linked_address_list.*`, `src/opt2_inplace.*`, `apps/list_vs_vector.cpp` |
-| Ex 52.7 Opt2 from the given list vs from greedy | `apps/main.cpp` |
+| Ex 52.7 Opt2 from the given list vs from greedy | `apps/greedy_vs_opt2.cpp` (6 sizes, 10 random cases each). `apps/main.cpp` also prints one 100 house case |
 | Ex 52.8 Opt2 on two routes, figure 52.3 case | `src/multi_route.*`, `apps/two_trucks.cpp` |
 | Ex 52.8 "does it pay off?" | `apps/two_route_payoff.cpp` |
 | Ex 52.9 Prime | `apps/prime.cpp` (uses the `pin_prime` option of `multi_route`) |
 | Ex 52.10 new deliveries every day | `src/dynamic.*`, `apps/dynamic.cpp` |
-| Sec 52.7 bonus: OpenMP tasks for Opt2 | `Route::opt2_parallel` |
+| Sec 52.7 bonus: OpenMP tasks for Opt2 | `Route::opt2_parallel`, speedup on 1 to 16 threads in `apps/parallel_opt2.cpp` |
 | Sec 52.7 bonus: parallel greedy | `src/parallel_greedy.*`, `apps/parallel_greedy.cpp` |
-| Sec 52.8 ethics | report (TODO) |
+| Sec 52.8 ethics | `writeup/writeup.tex` |
+| Tests | `tests/test_all.cpp` (fast), `apps/main.cpp` (chapter cases, asserts) and `apps/prime.cpp` (asserts) |
 
 ## Design
 
@@ -58,7 +59,9 @@ Needs a compiler with `<print>` (g++ 14 or newer) and OpenMP.
 cmake -B build
 cmake --build build
 cd build
-./amazon_project        # chapter tests (assert) + Ex 52.7 + parallel Opt2 timing
+./test_all              # all the tests, a few seconds
+./amazon_project        # chapter tests (assert) + one Ex 52.7 case + parallel Opt2 timing (slow)
+./greedy_vs_opt2        # Ex 52.7, 6 sizes x 10 random cases
 ./two_trucks            # Ex 52.8, figure 52.3
 ./two_route_payoff      # Ex 52.8, does it pay off
 ./prime                 # Ex 52.9
@@ -66,10 +69,13 @@ cd build
 ./list_vs_vector        # Ex 52.6   (--quick for a shorter run)
 ./dynamic [seeds]       # Ex 52.10
 ./parallel_greedy [N] [strips]
-ctest                   # runs amazon_project
+./parallel_opt2         # Sec 52.7 bonus, 400 houses on 1 to 16 threads
+ctest                   # runs test_all and amazon_project
 ```
 
-There is also a plain `Makefile` (`make`, `make test`) that builds the same programs.
+There is also a plain `Makefile` (`make`, `make test`, `make test_long`) that builds the same programs.
+
+`run_all.sh` runs every program and saves the output in `results/`. `run_parallel.sh` runs `parallel_greedy` on 1 to 16 threads.
 
 ## Inputs and outputs
 
@@ -77,7 +83,7 @@ All addresses are generated in the programs, either hardcoded (the chapter's tes
 
 ## Testing and validation
 
-`amazon_project` checks the chapter's sample outputs with `assert`, and `prime` checks with `assert` that no Prime address ever changes truck.
+`amazon_project` checks the chapter's sample outputs with `assert`, and `prime` checks with `assert` that no Prime address ever changes truck. `tests/test_all.cpp` (plain C++, no test library, 78 checks) covers `Address`, `AddressList`, `Route` (including that the depot stays put when a `Route` is used as an `AddressList`), both greedy versions, Opt2, `opt2_fast`, the linked list, `opt2_parallel`, the two-route code (figure 52.3, equal lengths, Prime pinned), parallel greedy and the daily-orders simulation.
 
 | Check | Expected (chapter) | Ours |
 |---|---|---|
@@ -89,13 +95,13 @@ All addresses are generated in the programs, either hardcoded (the chapter's tes
 | (0,0) (-2,0) (-1,0) (1,0) (2,0) (0,0) | 8, flip middle two gives 12 | 8 and 12 ✅, then Opt2 brings it back to 8 |
 | Two-route example (figure 52.3) | 19.6251 to 18.389 | 19.6251 ✅. With single stops the first swap gives exactly 18.389 (9.81256 + 8.57649, same as the chapter), then a second swap goes on to 18.3246 |
 
-Cross-checks: `greedy_route_flags` gives the same route as `greedy_route`, and `opt2_fast` ends at the same length as `Route::opt2`, on 20 out of 20 random cases. The parallel greedy scan gives the same route as the serial greedy.
+Cross-checks in `tests/test_all.cpp`: `greedy_route_flags` gives the same route as `greedy_route` (20 random sets and a grid with many ties), `opt2_fast` ends at the same length as `Route::opt2` on 20 out of 20 random routes, Opt2 on the linked list ends at the same length too, and the parallel greedy scan gives the same route as the serial greedy.
 
 ## Results
 
 Measured on WSL Ubuntu 22.04, g++ 14.3, 16 threads, Release build. Times will be different on other machines.
 
-**Ex 52.7, 100 random houses:** in order 5075, Opt2 on the given order 870.4, greedy 997.3, Opt2 on the greedy route 846.0. Starting from greedy gave a slightly shorter final route and Opt2 had a lot less to fix. This is one random case, so which start wins could change with other houses.
+**Ex 52.7** (`greedy_vs_opt2`, average of 10 random cases for each size): greedy is 42% shorter than the given order at 10 houses and 87% shorter at 200, and Opt2 shortens the greedy route by another 10 to 16%. For 10 and 25 houses the two starts end at about the same length (greedy start wins 5 and 4 times out of 10). From 50 houses on, starting from greedy wins 8 or 9 times out of 10, the final route is 2 to 4% shorter, and it takes less time. `amazon_project` also prints one 100 house case: in order 5075, Opt2 on the given order 870.4, greedy 997.3, Opt2 on the greedy route 846.0.
 
 **Ex 52.5:** greedy + Opt2 ends on average 0.7 to 1.2% above the best route for 7 to 9 addresses. Trying every order costs about 35 ns per order, so 15 addresses would take about 0.6 days and 20 addresses about 2900 years. The plain Opt2 is about 90 times slower than `opt2_fast` at N = 100 and about 200 times at N = 200.
 
@@ -123,7 +129,8 @@ Equal lengths with reversal pays off: twice the saving for a couple of milliseco
 **Ex 52.10 (60 days, 20-40 orders a day, 3-day window, 20 seeds):** Eager and Lazy give exactly the same distance (5724). That is expected: with Lazy, each day's orders all become due on the same day, so every trip is the same as Eager's trip, just 3 days later. LazyFill (also take early orders that are cheap to add) cuts the distance by about 35 to 39%, but makes the number of stops per day much less even (standard deviation 13 to 26 instead of 6, busiest day 78 to 110 stops instead of 40).
 
 **Parallel bonus:**
-- `opt2_parallel`, 500 houses: 33.8 s on 1 thread, 2.5 s on 16, so about 13.5 times faster on 16 threads. On 1 thread it is much slower than `Route::opt2` (4.3 s) because it only does one flip per pass, but on 16 threads it beats it. It also finds a shorter route (1707 vs 1770) because it always does the best flip of a pass.
+- `opt2_parallel`, 400 houses (`parallel_opt2`): 11.55 s on 1 thread, 0.94 s on 16 (12.25 times faster, efficiency 0.77). Every run ends at the same length, 1540.6, against 1575.8 for `Route::opt2` (1.82 s).
+- `opt2_parallel`, 500 houses (`amazon_project`): 33.8 s on 1 thread, 2.5 s on 16, so about 13.5 times faster on 16 threads. On 1 thread it is much slower than `Route::opt2` (4.3 s) because it only does one flip per pass, but on 16 threads it beats it. It also finds a shorter route (1707 vs 1770) because it always does the best flip of a pass.
 - Parallel greedy, N = 20000: the parallel scan gives the same route as serial greedy but is not faster (0.95x on 16 threads), the steps of greedy have to happen in order. The strips version is about 4 times faster on 16 threads but the route is 8.8% longer.
 
 ## Limitations and assumptions
@@ -131,11 +138,12 @@ Equal lengths with reversal pays off: twice the saving for a couple of milliseco
 - Distance is a straight line (Euclidean). Manhattan distance is not implemented.
 - Two-route swapping only optimizes total distance, so with free lengths it gives almost everything to one truck. Prime uses equal-length swaps to keep both trucks at the same number of houses.
 - The two-route code takes the first swap that helps, not the best one.
-- The Catch2 test file (`tests/test_all.cpp`) that the original build files pointed to was never committed. The `assert` checks in `amazon_project` and `prime` are the tests now.
+- The tests are plain C++ (`tests/test_all.cpp`) and `assert`, there is no Catch2.
+- Library functions print a line when an address that is already on a list is added again, so the tests print a few of those lines on purpose.
 
 ## Team
 
-**TODO:** add names if wanted.
+Salma Zobaa and David Leal.
 
 ## Reference
 
