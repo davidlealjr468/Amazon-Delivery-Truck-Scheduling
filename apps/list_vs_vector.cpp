@@ -38,7 +38,7 @@ int main(int argc, char** argv) {
     int k = ks[c];
     Timer timer;
     for (int r = 0; r < reps; ++r) {
-      vec.reverse_range(N / 2, N / 2 + k);
+      vec.Reverse(N / 2, N / 2 + k - 1);
     }
     double t_vec = timer.seconds() / reps;
     timer.restart();
@@ -88,7 +88,7 @@ int main(int argc, char** argv) {
     vector<Address> route;
     route.push_back(depot_address());
     for (int i = 0; i < ordered.size(); ++i) {
-      route.push_back(ordered.at(i));
+      route.push_back(ordered.get_address(i));
     }
     route.push_back(depot_address());
 

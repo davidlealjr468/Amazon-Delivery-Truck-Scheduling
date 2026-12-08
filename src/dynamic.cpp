@@ -123,7 +123,7 @@ DynamicResult simulate_dynamic(const DynamicConfig& config, Strategy strategy, i
     trip.push_back(depot_address());
     AddressList ordered = AddressList(today).greedy_route(depot_address());
     for (int k = 0; k < ordered.size(); ++k) {
-      trip.push_back(ordered.at(k));
+      trip.push_back(ordered.get_address(k));
     }
     trip.push_back(depot_address());
 

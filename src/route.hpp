@@ -1,13 +1,23 @@
-// stub for Person A (A3)
-#pragma once
+#ifndef ROUTE_HPP
+#define ROUTE_HPP
 
+#include "address.hpp"
 #include "address_list.hpp"
+using namespace std;
+#include <omp.h> // For OpenMP parallelism
 
-class Route : public AddressList {
+// header file for the Route class.
+// a route is an address list that starts and ends at the depot. it inherits from
+// AddressList but the depot always stays first and last.
+class Route : public AddressList
+{
 public:
-  Route();
-
-  bool add_address(const Address& a);
-  Route greedy_route() const;
-  void replace(const std::vector<Address>& v);
+    Route();
+    void add_address(Address a);
+    Route greedy_route();
+    void replace(vector<Address> v);
+    void opt2();
+    void opt2_parallel();
 };
+
+#endif

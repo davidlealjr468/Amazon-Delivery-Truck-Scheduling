@@ -3,7 +3,6 @@
 //   part 2: time greedy, the plain Opt2 and the fast Opt2
 //   part 3: time trying every order, and guess how long bigger problems would take
 #include "address_list.hpp"
-#include "opt2.hpp"
 #include "opt2_fast.hpp"
 #include "route.hpp"
 #include "utils.hpp"
@@ -97,7 +96,7 @@ int main(int argc, char** argv) {
     if (n <= 200) {
       Route slow = greedy;
       timer.restart();
-      opt2(slow);
+      slow.opt2();
       double t_slow = timer.seconds();
 
       Route fast = greedy;

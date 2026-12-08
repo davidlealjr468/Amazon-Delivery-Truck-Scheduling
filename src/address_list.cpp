@@ -1,139 +1,155 @@
 #include "address_list.hpp"
-
 #include <algorithm>
-#include <stdexcept>
+#include <iostream>
+using namespace std;
+#include <print>
 
-using std::out_of_range;
-using std::reverse;
-using std::runtime_error;
-using std::string;
-using std::vector;
-
-double path_length(const vector<Address>& points) {
-  double total = 0.0;
-  for (int i = 1; i < (int)points.size(); ++i) {
-    total += points[i - 1].distance(points[i]);
-  }
-  return total;
-}
-
-AddressList::AddressList() {}
-
-AddressList::AddressList(const vector<Address>& v) : items(v) {}
-
-bool AddressList::contains(const Address& a) const {
-  for (int i = 0; i < (int)items.size(); ++i) {
-    if (items[i] == a) {
-      return true;
+double path_length(vector<Address> points) {
+    double total = 0;
+    int n = points.size();
+    for (int i = 0; i < n - 1; i++) {
+        total += points[i].distance(points[i + 1]);
     }
-  }
-  return false;
+    return total;
 }
 
-bool AddressList::add_address(const Address& a) {
-  // two deliveries to the same address makes no sense, so say no
-  if (contains(a)) {
+AddressList::AddressList() {
+}
+
+AddressList::AddressList(vector<Address> v) {
+    addresses = v;
+}
+
+// go through the list and return true if the address is already on it.
+bool AddressList::contains(Address a) {
+    int n = addresses.size();
+    for (int i = 0; i < n; i++) {
+        if (addresses[i] == a)
+            return true;
+    }
     return false;
-  }
-  items.push_back(a);
-  return true;
 }
 
-int AddressList::size() const { return (int)items.size(); }
-
-const Address& AddressList::at(int i) const {
-  if (i < 0 || i >= (int)items.size()) {
-    throw out_of_range("AddressList::at");
-  }
-  return items[i];
-}
-
-const vector<Address>& AddressList::get_items() const { return items; }
-
-double AddressList::length() const { return path_length(items); }
-
-int AddressList::index_closest_to(const Address& target) const {
-  if (items.empty()) {
-    throw runtime_error("index_closest_to: the list is empty");
-  }
-  int best = 0;
-  double best_dist = items[0].distance(target);
-  for (int i = 1; i < (int)items.size(); ++i) {
-    double d = items[i].distance(target);
-    // strictly smaller, so with a tie the first one stays
-    if (d < best_dist) {
-      best_dist = d;
-      best = i;
+// only add the address if it's not already on the list.
+// having it twice would mean two deliveries to the same house.
+void AddressList::add_address(Address a) {
+    if (contains(a)) {
+        println("Address {} is already on the list", a.as_string());
+        return;
     }
-  }
-  return best;
+    addresses.push_back(a);
 }
 
-void AddressList::reverse_range(int first, int last) {
-  if (first < 0 || first > last || last > (int)items.size()) {
-    throw out_of_range("AddressList::reverse_range");
-  }
-  reverse(items.begin() + first, items.begin() + last);
+void AddressList::remove_address(int index) {
+    addresses.erase(addresses.begin() + index);
 }
 
-AddressList AddressList::greedy_route(const Address& start) const {
-  vector<Address> remaining = items; // working copy, we erase from this one
-  vector<Address> ordered;
-  Address here = start;
+Address AddressList::get_address(int index) {
+    return addresses[index];
+}
 
-  while (!remaining.empty()) {
-    int best = 0;
-    double best_dist = remaining[0].distance(here);
-    for (int i = 1; i < (int)remaining.size(); ++i) {
-      double d = remaining[i].distance(here);
-      if (d < best_dist) {
-        best_dist = d;
-        best = i;
-      }
+// gives back a copy of the whole vector of addresses.
+vector<Address> AddressList::get_items() {
+    return addresses;
+}
+
+int AddressList::size() {
+    return addresses.size();
+}
+
+// add up the distance between every address and the one after it.
+double AddressList::length() {
+    return path_length(addresses);
+}
+
+/* This function takes an address a and checks every address on the list to find
+ * which one is closest to a. Then returns the index of the closest one, or -1 if
+ * the list is empty.*/
+int AddressList::index_closest_to(Address a) {
+    int n = addresses.size();
+    if (n == 0)
+        return -1;
+
+    int closest = 0; // index of the closest address so far.
+    double shortest = a.distance(addresses[0]); // distance to the closest address so far.
+    for (int i = 1; i < n; i++) {
+        double dist = a.distance(addresses[i]);
+        if (dist < shortest) {
+            shortest = dist;
+            closest = i;
+        }
     }
-    here = remaining[best];
-    ordered.push_back(here);
-    remaining.erase(remaining.begin() + best);
-  }
-  return AddressList(ordered);
+    return closest;
 }
 
-AddressList AddressList::greedy_route() const {
-  return greedy_route(depot_address());
+// greedy route that starts at the depot.
+AddressList AddressList::greedy_route() {
+    return greedy_route(depot_address());
 }
 
-AddressList AddressList::greedy_route_flags(const Address& start) const {
-  vector<bool> done(items.size(), false);
-  vector<Address> ordered;
-  Address here = start;
+/* This function starts at the address start and keeps going to the closest house that
+ * hasn't been visited yet, then returns the houses in that new order.*/
+AddressList AddressList::greedy_route(Address start) {
+    // copy the list so we can take houses out once we visit them.
+    AddressList unvisited(addresses);
 
-  for (int step = 0; step < (int)items.size(); ++step) {
-    int best = -1;
-    double best_dist = 0.0;
-    for (int i = 0; i < (int)items.size(); ++i) {
-      if (done[i]) {
-        continue;
-      }
-      double d = items[i].distance(here);
-      if (best == -1 || d < best_dist) {
-        best_dist = d;
-        best = i;
-      }
+    vector<Address> new_order;
+    Address we_are_here = start; // where the truck is right now.
+
+    // keep going until every house has been visited.
+    while (unvisited.size() > 0) {
+        int closest = unvisited.index_closest_to(we_are_here);
+        we_are_here = unvisited.get_address(closest);
+        new_order.push_back(we_are_here);
+        unvisited.remove_address(closest);
     }
-    done[best] = true;
-    here = items[best];
-    ordered.push_back(here);
-  }
-  return AddressList(ordered);
+
+    return AddressList(new_order);
 }
 
-string AddressList::as_string() const {
-  string s;
-  for (int i = 0; i < (int)items.size(); ++i) {
-    if (i > 0) {
-      s += " ";
+// David's version of greedy: instead of taking houses out of a copy, every house gets a
+// done flag. it should give the exact same route so it's a good way to double check.
+AddressList AddressList::greedy_route_flags(Address start) {
+    int n = addresses.size();
+    vector<bool> done(n, false);
+    vector<Address> new_order;
+    Address we_are_here = start;
+
+    for (int step = 0; step < n; step++) {
+        int closest = -1;
+        double shortest = 0;
+        for (int i = 0; i < n; i++) {
+            if (done[i])
+                continue;
+            double dist = addresses[i].distance(we_are_here);
+            if (closest == -1 || dist < shortest) {
+                shortest = dist;
+                closest = i;
+            }
+        }
+        done[closest] = true;
+        we_are_here = addresses[closest];
+        new_order.push_back(we_are_here);
     }
-    s += items[i].as_string();
-  }
-  return s;
+
+    return AddressList(new_order);
+}
+
+// flip the order of the addresses from index first to index last.
+void AddressList::Reverse(int first, int last) {
+    int n = addresses.size();
+    if (first >= 0 && first < last && last < n) {
+        // reverse stops right before the end so i had to add 1 to include last.
+        reverse(addresses.begin() + first, addresses.begin() + last + 1);
+    }
+}
+
+// put every address into one string with spaces in between.
+string AddressList::as_string() {
+    string s = "";
+    int n = addresses.size();
+    for (int i = 0; i < n; i++) {
+        s += addresses[i].as_string() + " ";
+    }
+    return s;
 }

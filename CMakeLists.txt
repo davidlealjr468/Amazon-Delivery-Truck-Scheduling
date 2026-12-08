@@ -14,7 +14,6 @@ add_library(delivery
   src/address_list.cpp
   src/linked_address_list.cpp
   src/route.cpp
-  src/opt2.cpp
   src/opt2_fast.cpp
   src/opt2_inplace.cpp
   src/multi_route.cpp
@@ -24,11 +23,9 @@ add_library(delivery
 target_include_directories(delivery PUBLIC src)
 target_compile_options(delivery PUBLIC -Wall -Wextra)
 
-# OpenMP is only needed for the parallel bonus
-find_package(OpenMP)
-if(OpenMP_CXX_FOUND)
-  target_link_libraries(delivery PUBLIC OpenMP::OpenMP_CXX)
-endif()
+# OpenMP is needed for the parallel bonus (parallel Opt2 and parallel greedy)
+find_package(OpenMP REQUIRED)
+target_link_libraries(delivery PUBLIC OpenMP::OpenMP_CXX)
 
 # one program for every experiment
 foreach(app two_trucks complexity list_vs_vector dynamic parallel_greedy)
@@ -36,8 +33,13 @@ foreach(app two_trucks complexity list_vs_vector dynamic parallel_greedy)
   target_link_libraries(${app} PRIVATE delivery)
 endforeach()
 
+# Person A's program: the chapter's tests for Address, AddressList, Route, greedy and Opt2,
+# Ex 52.7 (Opt2 from the given list vs from greedy) and the parallel Opt2 timing.
+# -UNDEBUG keeps assert() on even in a Release build, since the tests use assert.
+add_executable(amazon_project apps/main.cpp)
+target_link_libraries(amazon_project PRIVATE delivery)
+target_compile_options(amazon_project PRIVATE -UNDEBUG)
+
 # the tests
 enable_testing()
-add_executable(test_all tests/test_all.cpp)
-target_link_libraries(test_all PRIVATE delivery)
-add_test(NAME test_all COMMAND test_all)
+add_test(NAME amazon_project COMMAND amazon_project)

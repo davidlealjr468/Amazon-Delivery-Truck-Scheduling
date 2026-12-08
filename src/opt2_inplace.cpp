@@ -10,12 +10,12 @@ int opt2_inplace(AddressList& route) {
     for (int m = 1; m < route.size() - 1; ++m) {
       for (int n = m + 1; n < route.size() - 1; ++n) {
         double before = route.length();
-        route.reverse_range(m, n + 1);
+        route.Reverse(m, n);
         if (route.length() < before - 1e-12) {
           improved = true;
           ++reversals;
         } else {
-          route.reverse_range(m, n + 1); // not better, so put it back
+          route.Reverse(m, n); // not better, so put it back
         }
       }
     }

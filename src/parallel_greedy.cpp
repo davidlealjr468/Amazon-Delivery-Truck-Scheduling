@@ -91,7 +91,7 @@ vector<Address> greedy_order_strips(const vector<Address>& points, int number_of
     routes[s].push_back(first);
     AddressList rest = AddressList(strips[s]).greedy_route(first);
     for (int i = 0; i < rest.size(); ++i) {
-      routes[s].push_back(rest.at(i));
+      routes[s].push_back(rest.get_address(i));
     }
   }
 

@@ -1,34 +1,39 @@
-#pragma once
+#ifndef ADDRESS_LIST_HPP
+#define ADDRESS_LIST_HPP
 
 #include "address.hpp"
-
-#include <string>
 #include <vector>
+#include <string>
+using namespace std;
 
-double path_length(const std::vector<Address>& points);
+// adds up the distance going through the addresses in order.
+// the two truck and dynamic code use this on plain vectors.
+double path_length(vector<Address> points);
 
-class AddressList {
+// header file for the AddressList class.
+class AddressList
+{
+// had to make this protected instead of private so Route can use it when it inherits.
 protected:
-  std::vector<Address> items;
+    vector<Address> addresses;
 
 public:
-  AddressList();
-  AddressList(const std::vector<Address>& v);
-
-  bool add_address(const Address& a);
-  bool contains(const Address& a) const;
-
-  int size() const;
-  const Address& at(int i) const;
-  const std::vector<Address>& get_items() const;
-
-  double length() const;
-  int index_closest_to(const Address& target) const;
-  void reverse_range(int first, int last);
-
-  AddressList greedy_route(const Address& start) const;
-  AddressList greedy_route() const;
-  AddressList greedy_route_flags(const Address& start) const;
-
-  std::string as_string() const;
+    AddressList();
+    AddressList(vector<Address> v); // makes a list out of a vector of addresses.
+    bool contains(Address a);
+    void add_address(Address a);
+    void remove_address(int index);
+    Address get_address(int index);
+    vector<Address> get_items();
+    int size();
+    double length();
+    int index_closest_to(Address a);
+    AddressList greedy_route();
+    AddressList greedy_route(Address start);
+    AddressList greedy_route_flags(Address start);
+    // named it Reverse with a capital R because reverse() is already a thing in algorithm.
+    void Reverse(int first, int last);
+    string as_string();
 };
+
+#endif
