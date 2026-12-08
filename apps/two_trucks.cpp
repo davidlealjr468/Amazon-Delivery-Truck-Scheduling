@@ -1,4 +1,4 @@
-// B6 demo: the figure 52.3 example from the chapter, and what each option does to it.
+// Ex 52.8: the figure 52.3 example from the chapter, and what each option does to it.
 #include "multi_route.hpp"
 #include "route.hpp"
 

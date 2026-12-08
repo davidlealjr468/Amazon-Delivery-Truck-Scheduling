@@ -1,4 +1,4 @@
-// B5 (Ex 52.6, optional): is a linked list a better place for the route than a vector?
+// Ex 52.6 (optional): is a linked list a better place for the route than a vector?
 //   part 1: time for reversing k addresses in the middle of a long list
 //   part 2: time for a whole Opt2 on both
 #include "address_list.hpp"

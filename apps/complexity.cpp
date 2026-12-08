@@ -1,4 +1,4 @@
-// B4 (Ex 52.5): how expensive is Opt2, and how close does it get to the best route?
+// Ex 52.5: how expensive is Opt2, and how close does it get to the best route?
 //   part 1: compare with the real best route (try every order) on small problems
 //   part 2: time greedy, the plain Opt2 and the fast Opt2
 //   part 3: time trying every order, and guess how long bigger problems would take

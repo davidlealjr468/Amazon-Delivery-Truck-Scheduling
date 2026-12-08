@@ -116,7 +116,7 @@ AddressList AddressList::greedy_route(Address start) {
     return new_list;
 }
 
-// David's version of greedy: instead of taking houses out of a copy, every house gets a
+// another version of greedy: instead of taking houses out of a copy, every house gets a
 // done flag. it should give the exact same route so it's a good way to double check.
 AddressList AddressList::greedy_route_flags(Address start) {
     int n = addresses.size();

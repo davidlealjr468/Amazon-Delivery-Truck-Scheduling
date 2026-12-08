@@ -1,4 +1,4 @@
-// B7 (Ex 52.10): compare ways of handling a stream of daily orders.
+// Ex 52.10: compare ways of handling a stream of daily orders.
 // Usage: ./dynamic [number of seeds]
 #include "dynamic.hpp"
 

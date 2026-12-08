@@ -1,4 +1,4 @@
-// B8 (Sec 52.7 bonus): serial greedy against the two OpenMP versions.
+// Sec 52.7 bonus: serial greedy against the two OpenMP versions.
 // Usage: ./parallel_greedy [N] [strips]      threads: OMP_NUM_THREADS=4 ./parallel_greedy 20000 8
 #include "address_list.hpp"
 #include "parallel_greedy.hpp"
