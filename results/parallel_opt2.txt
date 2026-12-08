@@ -1,0 +1,14 @@
+400 houses, greedy route has length 1853.1
+this computer: 16 threads available
+
+serial Opt2: 1.70 s, final length 1575.8
+
+threads | time (s) | speedup | efficiency | final length
+      1 |    10.39 |    1.00 |       1.00 | 1540.6
+      2 |     5.28 |    1.97 |       0.98 | 1540.6
+      4 |     2.66 |    3.90 |       0.97 | 1540.6
+      8 |     1.34 |    7.75 |       0.97 | 1540.6
+     16 |     0.67 |   15.41 |       0.96 | 1540.6
+
+every run ends at the same length: yes
+(the speedup is the time on 1 thread divided by the time on p threads, the efficiency is the speedup divided by p)

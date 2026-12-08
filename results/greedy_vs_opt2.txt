@@ -1,0 +1,9 @@
+=== Opt2 from the given list vs Opt2 from the greedy route (average of 10 random cases) ===
+the houses are spread over a 100 x 100 square. The time for the greedy start includes building the greedy route.
+    N |  given order |   greedy | Opt2 from given | Opt2 from greedy | greedy start wins | ms (given) | ms (greedy + Opt2)
+   10 |        642.1 |    375.1 |           337.4 |            335.7 |              5 / 10 |       0.02 | 0.02
+   25 |       1387.5 |    535.2 |           467.7 |            470.7 |              4 / 10 |       0.27 | 0.26
+   50 |       2704.2 |    691.5 |           623.6 |            605.5 |              8 / 10 |       2.62 | 2.04
+  100 |       5326.1 |    964.9 |           850.6 |            830.6 |              9 / 10 |      25.84 | 19.07
+  150 |       8048.7 |   1206.6 |          1049.2 |           1015.6 |              9 / 10 |      90.72 | 75.67
+  200 |      10618.9 |   1356.0 |          1203.5 |           1156.9 |              8 / 10 |     213.89 | 160.71

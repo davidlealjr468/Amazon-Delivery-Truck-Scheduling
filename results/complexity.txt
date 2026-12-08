@@ -1,0 +1,30 @@
+== Part 1: how far above the best route? (random addresses, 20 seeds each)
+   N | greedy, mean % above best | greedy+opt2, mean % | greedy+opt2, worst %
+   7 |                      7.04 |                0.66 |                 8.17
+   8 |                      7.59 |                1.23 |                 8.16
+   9 |                      9.74 |                0.86 |                 5.28
+
+== Part 2: seconds for one full optimization (starting from the greedy route)
+     N |   greedy | plain opt2 | fast opt2 | plain/fast
+    10 |  0.00000 |    0.00001 |   0.00000 |       3.7
+    30 |  0.00001 |    0.00037 |   0.00002 |      20.3
+   100 |  0.00006 |    0.01749 |   0.00024 |      74.4
+   200 |  0.00021 |    0.17555 |   0.00117 |     149.5
+   400 |  0.00073 |  (skipped) |   0.00554 |
+  1000 |  0.00442 |  (skipped) |   0.03460 |
+
+== Part 3: trying every order (N! of them, depot fixed at both ends)
+     N |   orders tried | seconds | nanoseconds per order
+     7 |           5040 |   0.000 |     39.2
+     8 |          40320 |   0.002 |     42.2
+     9 |         362880 |   0.017 |     45.8
+    10 |        3628800 |   0.179 |     49.2
+    11 |       39916800 |   2.103 |     52.7
+
+Guess for bigger N, using the last nanoseconds-per-order above (this computer):
+     N | number of orders | time
+    12 | 10^8.7           | 25.2 seconds
+    15 | 10^12.1          | 0.8 days
+    20 | 10^18.4          | 4.1e+03 years
+    25 | 10^25.2          | 2.6e+10 years
+   100 | 10^158.0         | 1.6e+143 years

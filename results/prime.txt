@@ -1,0 +1,8 @@
+=== Two trucks, 40 houses each, average of 10 random cases ===
+prime % | total before swapping | total after swapping | extra distance vs 0% prime
+     0% |                1121.7 |                857.1 | +0.0%
+    10% |                1121.7 |                918.1 | +7.1%
+    25% |                1121.7 |               1013.7 | +18.4%
+    50% |                1121.7 |               1067.8 | +24.7%
+    75% |                1121.7 |               1104.0 | +28.9%
+   100% |                1121.7 |               1121.7 | +31.0%

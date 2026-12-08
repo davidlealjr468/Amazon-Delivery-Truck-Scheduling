@@ -1,0 +1,11 @@
+N = 20000, max threads = 16, strips = 8
+
+version                          | threads | seconds  | route length | length vs serial | speedup vs same code on 1 thread
+serial greedy                    |       - |   0.7229 |      24903.8 |            1.000 | -
+parallel scan                    |       1 |   1.4729 |      24903.8 |            1.000 | 1.00 (reference)
+parallel scan                    |      16 |   1.3905 |      24903.8 |            1.000 | 1.06
+strips                           |       1 |   0.1564 |      27088.0 |            1.088 | 1.00 (reference)
+strips                           |      16 |   0.0228 |      27088.0 |            1.088 | 6.85
+
+parallel scan gives the same route as serial greedy: yes
+strips on 1 thread vs serial greedy: 4.62x faster (less work, not parallelism: greedy is O(N^2) and a strip has only N/strips addresses)

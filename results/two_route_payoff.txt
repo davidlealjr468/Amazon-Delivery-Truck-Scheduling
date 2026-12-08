@@ -1,0 +1,8 @@
+=== Two trucks, 30 houses each, average of 10 random cases ===
+both trucks already had greedy and opt2 done, so this is only what the swapping adds.
+opt2 gets done again on both trucks after the swapping so every setting is fair.
+setting                          | distance saved | swaps | candidates looked at | time (microseconds) | houses on the bigger truck
+single stops, no reversal        |          10.9% |  17.3 |                 7945 |                 313 |                       30.0
+equal lengths, reversal allowed  |          20.9% |  17.4 |               101036 |                3544 |                       30.0
+free lengths, no reversal        |          26.2% |   6.9 |                54007 |                1922 |                       56.0
+free lengths, reversal allowed   |          25.8% |   2.9 |                13861 |                 477 |                       59.0

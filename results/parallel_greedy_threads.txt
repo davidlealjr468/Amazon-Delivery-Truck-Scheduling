@@ -1,0 +1,60 @@
+=== OMP_NUM_THREADS=1
+N = 20000, max threads = 1, strips = 8
+
+version                          | threads | seconds  | route length | length vs serial | speedup vs same code on 1 thread
+serial greedy                    |       - |   0.7228 |      24903.8 |            1.000 | -
+parallel scan                    |       1 |   1.4835 |      24903.8 |            1.000 | 1.00 (reference)
+parallel scan                    |       1 |   1.4829 |      24903.8 |            1.000 | 1.00
+strips                           |       1 |   0.1560 |      27088.0 |            1.088 | 1.00 (reference)
+strips                           |       1 |   0.1557 |      27088.0 |            1.088 | 1.00
+
+parallel scan gives the same route as serial greedy: yes
+strips on 1 thread vs serial greedy: 4.63x faster (less work, not parallelism: greedy is O(N^2) and a strip has only N/strips addresses)
+=== OMP_NUM_THREADS=2
+N = 20000, max threads = 2, strips = 8
+
+version                          | threads | seconds  | route length | length vs serial | speedup vs same code on 1 thread
+serial greedy                    |       - |   0.7228 |      24903.8 |            1.000 | -
+parallel scan                    |       1 |   1.4827 |      24903.8 |            1.000 | 1.00 (reference)
+parallel scan                    |       2 |   1.6444 |      24903.8 |            1.000 | 0.90
+strips                           |       1 |   0.1559 |      27088.0 |            1.088 | 1.00 (reference)
+strips                           |       2 |   0.0803 |      27088.0 |            1.088 | 1.94
+
+parallel scan gives the same route as serial greedy: yes
+strips on 1 thread vs serial greedy: 4.63x faster (less work, not parallelism: greedy is O(N^2) and a strip has only N/strips addresses)
+=== OMP_NUM_THREADS=4
+N = 20000, max threads = 4, strips = 8
+
+version                          | threads | seconds  | route length | length vs serial | speedup vs same code on 1 thread
+serial greedy                    |       - |   0.7235 |      24903.8 |            1.000 | -
+parallel scan                    |       1 |   1.4801 |      24903.8 |            1.000 | 1.00 (reference)
+parallel scan                    |       4 |   1.4820 |      24903.8 |            1.000 | 1.00
+strips                           |       1 |   0.1560 |      27088.0 |            1.088 | 1.00 (reference)
+strips                           |       4 |   0.0418 |      27088.0 |            1.088 | 3.73
+
+parallel scan gives the same route as serial greedy: yes
+strips on 1 thread vs serial greedy: 4.64x faster (less work, not parallelism: greedy is O(N^2) and a strip has only N/strips addresses)
+=== OMP_NUM_THREADS=8
+N = 20000, max threads = 8, strips = 8
+
+version                          | threads | seconds  | route length | length vs serial | speedup vs same code on 1 thread
+serial greedy                    |       - |   0.7236 |      24903.8 |            1.000 | -
+parallel scan                    |       1 |   1.4813 |      24903.8 |            1.000 | 1.00 (reference)
+parallel scan                    |       8 |   1.3644 |      24903.8 |            1.000 | 1.09
+strips                           |       1 |   0.1560 |      27088.0 |            1.088 | 1.00 (reference)
+strips                           |       8 |   0.0229 |      27088.0 |            1.088 | 6.80
+
+parallel scan gives the same route as serial greedy: yes
+strips on 1 thread vs serial greedy: 4.64x faster (less work, not parallelism: greedy is O(N^2) and a strip has only N/strips addresses)
+=== OMP_NUM_THREADS=16
+N = 20000, max threads = 16, strips = 8
+
+version                          | threads | seconds  | route length | length vs serial | speedup vs same code on 1 thread
+serial greedy                    |       - |   0.7230 |      24903.8 |            1.000 | -
+parallel scan                    |       1 |   1.4864 |      24903.8 |            1.000 | 1.00 (reference)
+parallel scan                    |      16 |   1.3883 |      24903.8 |            1.000 | 1.07
+strips                           |       1 |   0.1561 |      27088.0 |            1.088 | 1.00 (reference)
+strips                           |      16 |   0.0229 |      27088.0 |            1.088 | 6.81
+
+parallel scan gives the same route as serial greedy: yes
+strips on 1 thread vs serial greedy: 4.63x faster (less work, not parallelism: greedy is O(N^2) and a strip has only N/strips addresses)

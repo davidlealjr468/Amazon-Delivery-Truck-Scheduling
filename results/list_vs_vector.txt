@@ -1,0 +1,20 @@
+== Part 1: reverse k addresses in the middle of 20000 addresses
+(a) by position, which is what Opt2 does. The list first has to walk there.
+      k | vector (microseconds) | list (microseconds)
+     10 |                  0.04 |               29.16
+    100 |                  0.33 |               29.46
+   1000 |                  3.30 |               33.76
+   5000 |                 16.53 |               52.86
+(b) if we already have the iterators (no walking)
+      k | vector (microseconds) | list (microseconds)
+     10 |                  0.03 |                0.03
+    100 |                  0.33 |                0.31
+   1000 |                  3.31 |                3.16
+   5000 |                 16.59 |               15.77
+
+== Part 2: a full Opt2 (reverse, measure, undo if worse) starting from a greedy route
+     N | vector (s) |   list (s) | list/vector | same final length?
+    20 |    0.00012 |    0.00014 |        1.15 | yes
+    40 |    0.00059 |    0.00069 |        1.17 | yes
+    80 |    0.01136 |    0.01387 |        1.22 | yes
+   160 |    0.09178 |    0.11065 |        1.21 | yes

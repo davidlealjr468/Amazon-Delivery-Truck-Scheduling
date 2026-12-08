@@ -1,0 +1,7 @@
+Address (2,2) is already on the list
+Address (2,0) is already on the route
+Address (0,0) is already on the route
+Route::remove_address: can't take out the depot
+Route::remove_address: can't take out the depot
+Route::remove_address: can't take out the depot
+78 checks passed, 0 failed

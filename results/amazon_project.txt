@@ -1,0 +1,28 @@
+=== Address ===
+Distance: 1.4142135623730951
+Address 1 should be closest to the depot. Check: 1
+Address (2,2) is already on the list
+
+=== Route from depot to depot ===
+(0,0) (2,0) (1,0) (3,0) (0,0)  has length 8
+Greedy scheduling: (0,0) (1,0) (2,0) (3,0) (0,0)  should have length 6: 6
+
+=== Square5 ===
+Travel in order: 24.14213562373095
+Square route: (0,0) (0,5) (5,5) (5,0) (0,0)  has length 20
+
+=== Opt2 ===
+Original list: (0,0) (-2,0) (-1,0) (1,0) (2,0) (0,0)  length=8
+flip middle two addresses: (0,0) (-2,0) (1,0) (-1,0) (2,0) (0,0)  length=12
+after Opt2: (0,0) (-1,0) (-2,0) (1,0) (2,0) (0,0)  length=8
+
+Hundred houses: Opt2 on the given list vs on the greedy route
+Route in order has length 5075.10848019146
+Opt2 on the given list has length 870.3727092739808
+Greedy route has length 997.307500704583
+Opt2 on the greedy route has length 846.0188904586088
+
+Opt2 vs parallel Opt2 (500 houses, starting from greedy)
+Greedy route has length 2120.769683775575
+Opt2 done in 3837984 microseconds. Final length: 1769.9007640799591
+Parallel Opt2 done in 1706096 microseconds. Final length: 1707.0362698468655

@@ -1,0 +1,8 @@
+60 days of new orders, 20-40 a day, window 3 days, city 20x20, mean of 20 seeds
+
+strategy                           | total dist | dist/order | active days | stops/day (sd) | busiest day | longest day | plan time (s)
+Eager (deliver everything waiting) |     5723.6 |      3.211 |        60.0 |   29.7 ( 6.0) |        39.9 |       119.0 | 0.0014
+Lazy (only orders due today)       |     5723.6 |      3.211 |        60.0 |   29.7 ( 6.0) |        39.9 |       119.0 | 0.0014
+LazyFill, threshold 1.0            |     3716.7 |      2.085 |        60.3 |   29.6 (13.0) |        77.6 |       119.2 | 0.0018
+LazyFill, threshold 2.0            |     3513.5 |      1.971 |        58.6 |   30.4 (17.7) |        96.8 |       142.0 | 0.0019
+LazyFill, threshold 4.0            |     3468.0 |      1.946 |        55.5 |   32.2 (25.5) |       110.1 |       167.5 | 0.0023
