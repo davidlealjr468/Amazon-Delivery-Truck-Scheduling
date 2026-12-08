@@ -42,8 +42,8 @@ The chapter points out two ways Amazon's version differs from the plain TSP:
 | Piece | What it does |
 |---|---|
 | `Address` | (x, y) coordinates, straight-line distance, a last-delivery-day field (`deadline`, used by the dynamic simulation) and a Prime flag (used by Ex 52.9) |
-| `AddressList` | Holds a `vector<Address>` (contains it instead of inheriting from it). `add_address` refuses an address that is already on the list |
-| `Route` | Inherits from `AddressList`. The depot (0,0) is put in first and last by the constructor, and `add_address` always inserts before the last depot, so the depot never moves |
+| `AddressList` | Holds a `vector<Address>` (contains it instead of inheriting from it). `add_address` refuses an address that is already on the list, and the constructor that takes a vector goes through `add_address` too |
+| `Route` | Inherits from `AddressList`. The depot (0,0) is put in first and last by the constructor, `add_address` always inserts before the last depot, and `Route` has its own `Reverse` and `remove_address` that refuse to touch the first or last spot, so no method can move the depot |
 | Greedy | Start at the depot, repeatedly go to the closest address not yet visited (works on a copy and removes visited addresses) |
 | Opt2 | For every pair i < k (depots excluded), reverse the stops i..k and keep it if the whole route got shorter, otherwise reverse it back. Repeat until nothing improves |
 | `opt2_fast` | Same scan order, but only compares the two edges that change, so it does not recompute the whole length. Ends at the same length as `Route::opt2` |

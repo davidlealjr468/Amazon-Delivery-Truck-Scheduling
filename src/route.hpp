@@ -15,6 +15,9 @@ class Route : public AddressList
 public:
     Route();
     void add_address(Address a);
+    // Route has its own Reverse and remove_address so the depot can't get moved or taken out.
+    void Reverse(int first, int last);
+    void remove_address(int index);
     Route greedy_route();
     void replace(vector<Address> v);
     void opt2();

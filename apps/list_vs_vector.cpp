@@ -2,6 +2,7 @@
 //   part 1: time for reversing k addresses in the middle of a long list
 //   part 2: time for a whole Opt2 on both
 #include "address_list.hpp"
+#include "route.hpp"
 #include "linked_address_list.hpp"
 #include "opt2_inplace.hpp"
 #include "utils.hpp"
@@ -94,7 +95,9 @@ int main(int argc, char** argv) {
     }
     route.push_back(depot_address());
 
-    AddressList as_vector(route);
+    // a Route, because the route has the depot at both ends and an AddressList would drop the second one
+    Route as_vector;
+    as_vector.replace(route);
     LinkedAddressList as_list(route);
     Timer timer;
     opt2_inplace(as_vector);

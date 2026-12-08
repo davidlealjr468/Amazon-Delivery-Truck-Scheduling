@@ -16,8 +16,12 @@ double path_length(vector<Address> points) {
 AddressList::AddressList() {
 }
 
+// add them one at a time with add_address so a house that's in the vector twice only gets added once.
 AddressList::AddressList(vector<Address> v) {
-    addresses = v;
+    int n = v.size();
+    for (int i = 0; i < n; i++) {
+        add_address(v[i]);
+    }
 }
 
 // go through the list and return true if the address is already on it.
@@ -90,8 +94,10 @@ AddressList AddressList::greedy_route() {
 /* This function starts at the address start and keeps going to the closest house that
  * hasn't been visited yet, then returns the houses in that new order.*/
 AddressList AddressList::greedy_route(Address start) {
-    // copy the list so we can take houses out once we visit them.
-    AddressList unvisited(addresses);
+    // copy the list so we can take houses out once we visit them. this list already has no
+    // repeats so i copy the vector straight over instead of checking every house again.
+    AddressList unvisited;
+    unvisited.addresses = addresses;
 
     vector<Address> new_order;
     Address we_are_here = start; // where the truck is right now.
@@ -104,7 +110,10 @@ AddressList AddressList::greedy_route(Address start) {
         unvisited.remove_address(closest);
     }
 
-    return AddressList(new_order);
+    // same thing here, the new order has the same houses so there's nothing to check.
+    AddressList new_list;
+    new_list.addresses = new_order;
+    return new_list;
 }
 
 // David's version of greedy: instead of taking houses out of a copy, every house gets a
@@ -132,7 +141,10 @@ AddressList AddressList::greedy_route_flags(Address start) {
         new_order.push_back(we_are_here);
     }
 
-    return AddressList(new_order);
+    // same thing here, the new order has the same houses so there's nothing to check.
+    AddressList new_list;
+    new_list.addresses = new_order;
+    return new_list;
 }
 
 // flip the order of the addresses from index first to index last.

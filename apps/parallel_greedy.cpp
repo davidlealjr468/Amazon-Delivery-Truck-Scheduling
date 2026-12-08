@@ -50,8 +50,10 @@ int main(int argc, char** argv) {
   greedy_order_strips(pts, strips);
 
   // the plain serial greedy, no OpenMP in it
+  // the list is built before the timer starts, so only the greedy itself is timed
+  AddressList serial_list(pts);
   Timer timer;
-  vector<Address> serial = AddressList(pts).greedy_route().get_items();
+  vector<Address> serial = serial_list.greedy_route().get_items();
   double t_serial = timer.seconds();
 
   // The OpenMP code with 1 thread, then with all the threads. A speedup is always against the

@@ -34,6 +34,24 @@ void Route::add_address(Address a) {
     addresses.insert(addresses.end() - 1, a);
 }
 
+// same as Reverse from AddressList but only for the houses in between the two depots.
+void Route::Reverse(int first, int last) {
+    int n = addresses.size();
+    if (first < 1 || last > n - 2)
+        return;
+    AddressList::Reverse(first, last);
+}
+
+// same as remove_address from AddressList but it won't take out either depot.
+void Route::remove_address(int index) {
+    int n = addresses.size();
+    if (index < 1 || index > n - 2) {
+        println("Route::remove_address: can't take out the depot");
+        return;
+    }
+    AddressList::remove_address(index);
+}
+
 Route Route::greedy_route() {
     // take out every house except the two depots.
     vector<Address> stops;
