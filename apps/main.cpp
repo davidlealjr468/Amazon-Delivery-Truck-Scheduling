@@ -1,17 +1,17 @@
 #include "address.hpp"
 #include "address_list.hpp"
 #include "route.hpp"
+#include "utils.hpp"
 #include <iostream>
 using namespace std;
 #include <print>
-#include <random>
 #include <chrono>
 #include <cassert>
 
 int main() {
     using myclock = chrono::high_resolution_clock;
-    // no seed so the random houses are the same every time i run it.
-    default_random_engine generator;
+    // same seed so the random houses are the same every time i run it.
+    seed_rng(1);
 
     // exercise 52.1
     println("=== Address ===");
@@ -84,7 +84,7 @@ int main() {
     // compare opt2 starting from the given list and starting from the greedy route.
     println("");
     println("Hundred houses: Opt2 on the given list vs on the greedy route");
-    Route houses = random_route(100, generator);
+    Route houses = random_route(100);
     println("Route in order has length {}", houses.length());
 
     // copy the route first so the original order doesn't get changed.
@@ -103,7 +103,7 @@ int main() {
     // time regular opt2 and parallel opt2 on the same route. this part takes a while to run.
     println("");
     println("Opt2 vs parallel Opt2 (500 houses, starting from greedy)");
-    Route big = random_route(500, generator).greedy_route();
+    Route big = random_route(500).greedy_route();
     Route big_parallel = big;
     println("Greedy route has length {}", big.length());
 
@@ -122,8 +122,8 @@ int main() {
     return 0;
 }
 
-// opt2 on the given list and opt2 on the greedy route ended up almost the same length
-// (849 vs 850), so where you start doesn't really change how good the final route is.
+// opt2 on the greedy route ended up a little shorter than opt2 on the given list (846 vs 870),
+// and opt2 has a lot less to fix when it starts from greedy. this is only one random case though.
 // parallel opt2 found a shorter route than regular opt2 because it always picks the best flip.
 // on 1 thread it's way slower than regular opt2 since it only does one flip each time it goes
-// through the route, but 16 threads was about 12 times faster than 1 and ended up beating regular opt2.
+// through the route, but 16 threads was about 13 times faster than 1 and ended up beating regular opt2.

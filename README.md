@@ -43,7 +43,7 @@ The chapter points out two ways Amazon's version differs from the plain TSP:
 |---|---|
 | `Address` | (x, y) coordinates, straight-line distance, a last-delivery-day field (`deadline`, used by the dynamic simulation) and a Prime flag (used by Ex 52.9) |
 | `AddressList` | Holds a `vector<Address>` (contains it instead of inheriting from it). `add_address` refuses an address that is already on the list, and the constructor that takes a vector goes through `add_address` too |
-| `Route` | Inherits from `AddressList`. The depot (0,0) is put in first and last by the constructor, `add_address` always inserts before the last depot, and `Route` has its own `Reverse` and `remove_address` that refuse to touch the first or last spot, so no method can move the depot |
+| `Route` | Inherits from `AddressList`. The depot (0,0) is put in first and last by the constructor, `add_address` always inserts before the last depot, and `Route` has its own `Reverse` and `remove_address` that refuse to touch the first or last spot. These three are `virtual` in `AddressList` and `override` in `Route`, so the depot stays put even when a `Route` is used as an `AddressList` |
 | Greedy | Start at the depot, repeatedly go to the closest address not yet visited (works on a copy and removes visited addresses) |
 | Opt2 | For every pair i < k (depots excluded), reverse the stops i..k and keep it if the whole route got shorter, otherwise reverse it back. Repeat until nothing improves |
 | `opt2_fast` | Same scan order, but only compares the two edges that change, so it does not recompute the whole length. Ends at the same length as `Route::opt2` |
@@ -73,7 +73,7 @@ There is also a plain `Makefile` (`make`, `make test`) that builds the same prog
 
 ## Inputs and outputs
 
-All addresses are generated in the programs, either hardcoded (the chapter's test cases) or random with a fixed seed, so every run gives the same addresses. Each program prints its results as a table.
+All addresses are generated in the programs, either hardcoded (the chapter's test cases) or random from the one shared generator in `utils` with a fixed seed, so every run gives the same addresses. Each program prints its results as a table.
 
 ## Testing and validation
 
@@ -95,11 +95,11 @@ Cross-checks: `greedy_route_flags` gives the same route as `greedy_route`, and `
 
 Measured on WSL Ubuntu 22.04, g++ 14.3, 16 threads, Release build. Times will be different on other machines.
 
-**Ex 52.7, 100 random houses:** in order 5458, Opt2 on the given order 849.5, greedy 1007.9, Opt2 on the greedy route 850.3. Starting from greedy does not give a better final route, but Opt2 has a lot less to fix.
+**Ex 52.7, 100 random houses:** in order 5075, Opt2 on the given order 870.4, greedy 997.3, Opt2 on the greedy route 846.0. Starting from greedy gave a slightly shorter final route and Opt2 had a lot less to fix. This is one random case, so which start wins could change with other houses.
 
-**Ex 52.5:** greedy + Opt2 ends on average 0.7 to 1.2% above the best route for 7 to 9 addresses. Trying every order costs about 35 ns per order, so 15 addresses would take about 0.6 days and 20 addresses about 2900 years. The plain Opt2 is 113 times slower than `opt2_fast` at N = 100 and 249 times at N = 200.
+**Ex 52.5:** greedy + Opt2 ends on average 0.7 to 1.2% above the best route for 7 to 9 addresses. Trying every order costs about 35 ns per order, so 15 addresses would take about 0.6 days and 20 addresses about 2900 years. The plain Opt2 is about 90 times slower than `opt2_fast` at N = 100 and about 200 times at N = 200.
 
-**Ex 52.6:** reversing by position, the list has to walk to the start first (23 µs before it even starts at N = 20000), the vector does not. With the iterators already found both take about the same time. A full Opt2 takes about the same time on both.
+**Ex 52.6:** reversing by position, the list has to walk to the start first (about 21 µs before it even starts at N = 20000), the vector does not. With the iterators already found both take about the same time. A full Opt2 takes about the same time on both.
 
 **Ex 52.8, figure 52.3:** single stops 18.32, equal lengths with reversal 17.05, free lengths 14.65 (but one truck ends up with a single address).
 
@@ -107,10 +107,10 @@ Measured on WSL Ubuntu 22.04, g++ 14.3, 16 threads, Release build. Times will be
 
 | Setting | Distance saved | Time | Houses on the bigger truck |
 |---|---|---|---|
-| single stops, no reversal | 10.8% | 0.19 ms | 30 |
-| equal lengths, reversal allowed | 21.0% | 2.4 ms | 30 |
-| free lengths, no reversal | 25.8% | 0.14 ms | 58.3 |
-| free lengths, reversal allowed | 26.0% | 0.35 ms | 58.8 |
+| single stops, no reversal | 10.9% | 0.23 ms | 30 |
+| equal lengths, reversal allowed | 20.9% | 3.2 ms | 30 |
+| free lengths, no reversal | 26.2% | 1.4 ms | 56.0 |
+| free lengths, reversal allowed | 25.8% | 0.44 ms | 59.0 |
 
 Equal lengths with reversal pays off: twice the saving for a couple of milliseconds. Free lengths "saves" the most only because it puts almost every house on one truck, since one long trip is shorter than two trips from the depot. That is not a real answer for two trucks on the same day.
 
@@ -118,13 +118,13 @@ Equal lengths with reversal pays off: twice the saving for a couple of milliseco
 
 | Prime % | 0% | 10% | 25% | 50% | 75% | 100% |
 |---|---|---|---|---|---|---|
-| Extra distance | 0% | +6.1% | +14.2% | +24.2% | +29.8% | +30.7% |
+| Extra distance | 0% | +7.1% | +18.4% | +24.7% | +28.9% | +31.0% |
 
 **Ex 52.10 (60 days, 20-40 orders a day, 3-day window, 20 seeds):** Eager and Lazy give exactly the same distance (5724). That is expected: with Lazy, each day's orders all become due on the same day, so every trip is the same as Eager's trip, just 3 days later. LazyFill (also take early orders that are cheap to add) cuts the distance by about 35 to 39%, but makes the number of stops per day much less even (standard deviation 13 to 26 instead of 6, busiest day 78 to 110 stops instead of 40).
 
 **Parallel bonus:**
-- `opt2_parallel`, 500 houses: 34.3 s on 1 thread, 9.2 s on 4, 2.7 s on 16, so about 12.5 times faster on 16 threads. On 1 thread it is much slower than `Route::opt2` (4.3 s) because it only does one flip per pass, but on 16 threads it beats it. It also finds a shorter route (1711 vs 1806) because it always does the best flip of a pass.
-- Parallel greedy, N = 20000: the parallel scan gives the same route as serial greedy but is not faster (0.91x on 16 threads), the steps of greedy have to happen in order. The strips version is 4 times faster on 16 threads but the route is 8.8% longer.
+- `opt2_parallel`, 500 houses: 33.8 s on 1 thread, 2.5 s on 16, so about 13.5 times faster on 16 threads. On 1 thread it is much slower than `Route::opt2` (4.3 s) because it only does one flip per pass, but on 16 threads it beats it. It also finds a shorter route (1707 vs 1770) because it always does the best flip of a pass.
+- Parallel greedy, N = 20000: the parallel scan gives the same route as serial greedy but is not faster (0.95x on 16 threads), the steps of greedy have to happen in order. The strips version is about 4 times faster on 16 threads but the route is 8.8% longer.
 
 ## Limitations and assumptions
 

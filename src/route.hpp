@@ -3,7 +3,6 @@
 
 #include "address.hpp"
 #include "address_list.hpp"
-#include <random>
 using namespace std;
 #include <omp.h> // For OpenMP parallelism
 
@@ -14,17 +13,20 @@ class Route : public AddressList
 {
 public:
     Route();
-    void add_address(Address a);
-    // Route has its own Reverse and remove_address so the depot can't get moved or taken out.
-    void Reverse(int first, int last);
-    void remove_address(int index);
+    Route(vector<Address> stops); // makes a route that goes depot, all the stops, depot.
+    // override means these replace the AddressList versions, even when a Route is used as an
+    // AddressList, so the depot can't get moved or taken out.
+    void add_address(Address a) override;
+    void Reverse(int first, int last) override;
+    void remove_address(int index) override;
     Route greedy_route();
     void replace(vector<Address> v);
     void opt2();
     void opt2_parallel();
 };
 
-// makes a route with n houses at random spots. used by main, prime and two_route_payoff.
-Route random_route(int n, default_random_engine &generator);
+// makes a route with n houses at random spots. the first n_prime of them are amazon prime.
+// call seed_rng from utils first to pick which random houses you get.
+Route random_route(int n, int n_prime = 0);
 
 #endif

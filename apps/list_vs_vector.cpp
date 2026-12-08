@@ -100,7 +100,7 @@ int main(int argc, char** argv) {
     as_vector.replace(route);
     LinkedAddressList as_list(route);
     Timer timer;
-    opt2_inplace(as_vector);
+    as_vector.opt2();
     double t_vec = timer.seconds();
     timer.restart();
     opt2_inplace(as_list);

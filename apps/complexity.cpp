@@ -44,13 +44,6 @@ double best_route_length(const vector<Address>& pts, long& tried) {
   return best;
 }
 
-Route make_route(const vector<Address>& stops) {
-  Route r;
-  for (int i = 0; i < (int)stops.size(); ++i) {
-    r.add_address(stops[i]);
-  }
-  return r;
-}
 
 int main(int argc, char** argv) {
   bool quick = (argc > 1 && string(argv[1]) == "--quick");
@@ -67,7 +60,7 @@ int main(int argc, char** argv) {
       vector<Address> pts = random_addresses(n, side);
       long tried = 0;
       double best = best_route_length(pts, tried);
-      Route greedy = make_route(pts).greedy_route();
+      Route greedy = Route(pts).greedy_route();
       Route improved = greedy;
       opt2_fast(improved);
       sum_greedy += 100 * (greedy.length() / best - 1);
@@ -86,7 +79,7 @@ int main(int argc, char** argv) {
   for (int k = 0; k < count; ++k) {
     int n = quick ? sizes_quick[k] : sizes_full[k];
     seed_rng(100 + n);
-    Route plain = make_route(random_addresses(n, side));
+    Route plain(random_addresses(n, side));
 
     Timer timer;
     Route greedy = plain.greedy_route();

@@ -1,11 +1,11 @@
 #include "address.hpp"
 #include "route.hpp"
 #include "multi_route.hpp"
+#include "utils.hpp"
 #include <iostream>
 using namespace std;
 #include <print>
 #include <vector>
-#include <random>
 #include <cassert>
 
 // exercise 52.9
@@ -15,17 +15,8 @@ using namespace std;
 /* This function makes a route with n random houses. The first n_prime houses are amazon
  * prime orders so they can't be moved to the other truck. Then it does greedy and opt2 on
  * the route and returns it.*/
-Route make_truck(int n, int n_prime, default_random_engine &generator) {
-    uniform_real_distribution<double> distribution(0., 100.);
-    Route deliveries;
-    for (int i = 0; i < n; i++) {
-        double x = distribution(generator);
-        double y = distribution(generator);
-        bool prime = i < n_prime;
-        // 1000000 is the default deadline, we only care about prime here.
-        deliveries.add_address(Address(x, y, 1000000, prime));
-    }
-    Route route = deliveries.greedy_route();
+Route make_truck(int n, int n_prime) {
+    Route route = random_route(n, n_prime).greedy_route();
     route.opt2();
     return route;
 }
@@ -67,9 +58,9 @@ int main() {
 
         for (int seed = 1; seed <= seeds; seed++) {
             // same seed means same houses for every ratio, only which ones are prime changes.
-            default_random_engine generator(seed);
-            Route truck1 = make_truck(n, n_prime, generator);
-            Route truck2 = make_truck(n, n_prime, generator);
+            seed_rng(seed);
+            Route truck1 = make_truck(n, n_prime);
+            Route truck2 = make_truck(n, n_prime);
             Route start1 = truck1;
             Route start2 = truck2;
 
@@ -102,5 +93,5 @@ int main() {
 }
 
 // the more houses are prime the longer the total gets, because the trucks can't trade those
-// houses anymore. 10% prime already made it about 6% longer and 50% prime made it about 24% longer.
+// houses anymore. 10% prime already made it about 7% longer and 50% prime made it about 25% longer.
 // at 100% prime no swaps can happen at all so it's about 31% longer than with no prime.

@@ -1,11 +1,11 @@
 #include "address.hpp"
 #include "route.hpp"
 #include "multi_route.hpp"
+#include "utils.hpp"
 #include <iostream>
 using namespace std;
 #include <print>
 #include <string>
-#include <random>
 #include <chrono>
 
 // exercise 52.8
@@ -46,9 +46,9 @@ int main() {
 
         for (int seed = 1; seed <= seeds; seed++) {
             // same seed means every setting gets the exact same two trucks.
-            default_random_engine generator(seed);
-            Route truck1 = random_route(n, generator).greedy_route();
-            Route truck2 = random_route(n, generator).greedy_route();
+            seed_rng(seed);
+            Route truck1 = random_route(n).greedy_route();
+            Route truck2 = random_route(n).greedy_route();
             truck1.opt2();
             truck2.opt2();
 
@@ -82,10 +82,10 @@ int main() {
     return 0;
 }
 
-// equal lengths with reversal saved 21% compared to 10.8% for just swapping single stops. it looks
-// at about 10 times more candidates and takes about 10 times longer, but that's still only a couple
+// equal lengths with reversal saved 21% compared to 10.9% for just swapping single stops. it looks
+// at about 13 times more candidates and takes about 14 times longer, but that's still only about 3
 // milliseconds, so the extra flexibility does pay off.
-// free lengths saved the most (26%) but only because it puts about 58 of the 60 houses on one truck.
+// free lengths saved the most (26%) but only because it puts 56 to 59 of the 60 houses on one truck.
 // one long trip is shorter than two trips that both go out from the depot and back, so if the only
 // goal is total distance it just gives everything to one truck. that isn't a real answer for two
 // trucks out on the same day, which is why prime.cpp uses equal lengths.

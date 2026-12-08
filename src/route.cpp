@@ -1,20 +1,22 @@
 #include "route.hpp"
+#include "utils.hpp"
 #include <algorithm>
 #include <vector>
 #include <iostream>
 using namespace std;
 #include <print>
 
-/* This function takes n and the random generator and makes a route with n houses
- * at random spots between 0 and 100, then returns the route.*/
-Route random_route(int n, default_random_engine &generator) {
-    // specify the range of numbers we want i.e. from 0 to 100
-    uniform_real_distribution<double> distribution(0., 100.);
+/* This function takes n and n_prime and makes a route with n houses at random spots
+ * between 0 and 100. The first n_prime houses are amazon prime orders. Then it returns
+ * the route. It uses the random numbers from utils so the whole project uses the same ones.*/
+Route random_route(int n, int n_prime) {
     Route deliveries;
     for (int i = 0; i < n; i++) {
-        double x = distribution(generator);
-        double y = distribution(generator);
-        deliveries.add_address(Address(x, y));
+        double x = random_real(0., 100.);
+        double y = random_real(0., 100.);
+        bool prime = i < n_prime;
+        // 1000000 is the default deadline, it doesn't matter here.
+        deliveries.add_address(Address(x, y, 1000000, prime));
     }
     return deliveries;
 }
@@ -23,6 +25,16 @@ Route random_route(int n, default_random_engine &generator) {
 Route::Route() {
     addresses.push_back(depot_address());
     addresses.push_back(depot_address());
+}
+
+// start with just the two depots and then add every stop in between them.
+Route::Route(vector<Address> stops) {
+    addresses.push_back(depot_address());
+    addresses.push_back(depot_address());
+    int n = stops.size();
+    for (int i = 0; i < n; i++) {
+        add_address(stops[i]);
+    }
 }
 
 // put the new house right before the last depot so the depot stays at the end.
@@ -154,12 +166,7 @@ void Route::opt2_parallel() {
                 for (int k = i + 1; k < n - 1; k++) {
                     reverse(test.begin() + i, test.begin() + k + 1);
 
-                    // add up the length of the flipped copy.
-                    double new_length = 0;
-                    for (int j = 0; j < n - 1; j++) {
-                        new_length += test[j].distance(test[j + 1]);
-                    }
-
+                    double new_length = path_length(test);
                     double saved = old_length - new_length;
                     if (saved > my_best + 0.000001) {
                         my_best = saved;

@@ -7,8 +7,9 @@
 using namespace std;
 
 // adds up the distance going through the addresses in order.
-// the two truck and dynamic code use this on plain vectors.
-double path_length(vector<Address> points);
+// AddressList, opt2_parallel, the two truck code and dynamic all use this.
+// const & so the vector doesn't get copied every time.
+double path_length(const vector<Address> &points);
 
 // header file for the AddressList class.
 class AddressList
@@ -21,8 +22,10 @@ public:
     AddressList();
     AddressList(vector<Address> v); // makes a list out of a vector of addresses.
     bool contains(Address a);
-    void add_address(Address a);
-    void remove_address(int index);
+    // virtual so that if a Route gets used as an AddressList, Route's own version still runs
+    // and the depot can't get moved. same for remove_address and Reverse.
+    virtual void add_address(Address a);
+    virtual void remove_address(int index);
     Address get_address(int index);
     vector<Address> get_items();
     int size();
@@ -32,7 +35,7 @@ public:
     AddressList greedy_route(Address start);
     AddressList greedy_route_flags(Address start);
     // named it Reverse with a capital R because reverse() is already a thing in algorithm.
-    void Reverse(int first, int last);
+    virtual void Reverse(int first, int last);
     string as_string();
 };
 

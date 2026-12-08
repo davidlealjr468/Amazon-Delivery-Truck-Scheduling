@@ -8,13 +8,6 @@ using std::println;
 using std::string;
 using std::vector;
 
-Route make_route(const vector<Address>& stops) {
-  Route r;
-  for (int i = 0; i < (int)stops.size(); ++i) {
-    r.add_address(stops[i]);
-  }
-  return r;
-}
 
 int main() {
   vector<Address> s1;
@@ -27,8 +20,8 @@ int main() {
   s2.push_back(Address(2, 1));
   s2.push_back(Address(1, 2));
   s2.push_back(Address(1, 3));
-  Route start1 = make_route(s1);
-  Route start2 = make_route(s2);
+  Route start1(s1);
+  Route start2(s2);
 
   println("Route1: {}", start1.as_string());
   println("Route2: {}", start2.as_string());

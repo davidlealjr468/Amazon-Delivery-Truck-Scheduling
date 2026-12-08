@@ -4,7 +4,7 @@
 using namespace std;
 #include <print>
 
-double path_length(vector<Address> points) {
+double path_length(const vector<Address> &points) {
     double total = 0;
     int n = points.size();
     for (int i = 0; i < n - 1; i++) {
